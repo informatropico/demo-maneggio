@@ -1,0 +1,39 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1f2328;
+  background: #fafaf7;
+}
+
+main {
+  max-width: 32rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}
+
+.dot.ok {
+  background: #1a7f37;
+}
+
+.dot.ko {
+  background: #cf222e;
+}
+
+.dot.pending {
+  background: #9a6700;
+}
+
+.error {
+  color: #cf222e;
+}
