@@ -42,6 +42,7 @@ docs/adr/            Architecture Decision Records
 
 ## Linguaggio del dominio
 
+- Prima di avviare una nuova discovery, un `intent.md` o una `spec.md`, leggi `docs/GLOSSARY.md` e tutti i `docs/discovery/*/03-context-canvas.md` esistenti per verificare eventuali conflitti su termini, risorse condivise o assunzioni.
 - Usa i termini di [`docs/GLOSSARY.md`](docs/GLOSSARY.md) nel codice, nei test e nelle conversazioni.
 - Termine nuovo o ambiguo? Aggiorna prima il glossario.
 - Decisioni architetturali rilevanti: nuovo ADR in `docs/adr/` (vedi `docs/adr/README.md`).
