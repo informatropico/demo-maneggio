@@ -50,3 +50,15 @@ class RepositoryPrenotazioni(Protocol):
         ...
 
     def prenotazioni_confermate(self, passeggiata: Passeggiata) -> list[Prenotazione]: ...
+
+
+class InvioNonRiuscitoError(Exception):
+    """Il messaggio non è stato recapitato."""
+
+
+class InvioMessaggi(Protocol):
+    """Recapita all'Ospite la conferma e l'avviso di Annullamento."""
+
+    def invia_conferma(self, prenotazione: Prenotazione, link: str) -> None: ...
+
+    def invia_avviso_annullamento(self, prenotazione: Prenotazione) -> None: ...
