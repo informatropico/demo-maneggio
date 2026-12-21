@@ -34,7 +34,7 @@ def test_gestore_annulla_e_avvisa_gli_ospiti_esempio_g1(
     risposta = client.post(ANNULLA)
 
     assert risposta.status_code == 200
-    assert risposta.json() == {"ospiti_avvisati": 2}
+    assert risposta.json() == {"ospiti_avvisati": 2, "avvisi_non_recapitati": []}
     assert sorted(p.email for p in messaggi.avvisi) == [
         "laura.bianchi@example.com",
         "paolo@example.com",
@@ -55,7 +55,7 @@ def test_annullata_non_e_piu_prenotabile_esempi_a5_b1(come_gestore: TestClient) 
 def test_senza_prenotazioni_nessuna_email_esempio_g2(
     come_gestore: TestClient, messaggi: InvioMessaggiFinto
 ) -> None:
-    assert come_gestore.post(ANNULLA).json() == {"ospiti_avvisati": 0}
+    assert come_gestore.post(ANNULLA).json() == {"ospiti_avvisati": 0, "avvisi_non_recapitati": []}
     assert messaggi.avvisi == []
 
 
@@ -93,7 +93,7 @@ def test_avviso_solo_alle_prenotazioni_confermate_esempio_g5(
     )
     client.post(f"/prenotazioni/{paolo['link']}/disdetta")
 
-    assert client.post(ANNULLA).json() == {"ospiti_avvisati": 1}
+    assert client.post(ANNULLA).json() == {"ospiti_avvisati": 1, "avvisi_non_recapitati": []}
     assert [p.email for p in messaggi.avvisi] == ["laura.bianchi@example.com"]
 
 
@@ -136,3 +136,19 @@ def test_un_avviso_non_recapitato_non_blocca_gli_altri(
 
     assert risposta.status_code == 200
     assert voce(come_gestore, "2027-01-10", "11:00")["stato"] == "annullata"
+
+
+def test_il_gestore_sa_quali_avvisi_non_sono_stati_recapitati_esempio_g7(
+    come_gestore: TestClient, messaggi: InvioMessaggiFinto
+) -> None:
+    client = come_gestore
+    prenota(client, f"{DOMENICA_10_ORE_11}/prenotazioni", partecipanti=2)
+    prenota(client, f"{DOMENICA_10_ORE_11}/prenotazioni", partecipanti=1, email="paolo@example.com")
+    messaggi.indirizzi_guasti = {"paolo@example.com"}
+
+    risposta = client.post(ANNULLA)
+
+    assert risposta.json() == {
+        "ospiti_avvisati": 1,
+        "avvisi_non_recapitati": [{"email": "paolo@example.com", "telefono": "333 1234567"}],
+    }

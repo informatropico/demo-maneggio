@@ -31,7 +31,7 @@ export type PrenotazioneApi = {
   partecipanti: PartecipanteApi[];
 };
 
-export type PrenotazioneConfermata = PrenotazioneApi & { link: string };
+export type PrenotazioneConfermata = PrenotazioneApi & { link: string; conferma_inviata: boolean };
 export type DettaglioPrenotazione = PrenotazioneApi & { disdetta_possibile: boolean };
 
 export class ErroreHttp extends Error {

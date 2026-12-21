@@ -98,7 +98,7 @@ def test_conferma_via_smtp_con_link_personale_r18(server_smtp: tuple[int, Casell
     email = message_from_bytes(casella.messaggi[0], policy=policy.default)
     assert email["To"] == "laura.bianchi@example.com"
     assert email["From"] == "passeggiate@maneggio.example"
-    assert email["Subject"] == "Prenotazione confermata: sabato 9 gennaio 2027, 9:00-10:30"
+    assert email["Subject"] == "Prenotazione confermata: sabato 9 gennaio 2027, 9:00–10:30"
     corpo = email.get_body().get_content()  # type: ignore[union-attr]
     assert "https://maneggio.example/#/prenotazione/abc123" in corpo
     assert "Laura Bianchi" in corpo and "Marco Bianchi" in corpo and "Sofia Bianchi" in corpo
@@ -110,7 +110,7 @@ def test_avviso_di_annullamento_via_smtp_r26(server_smtp: tuple[int, Casella]) -
     InvioMessaggiSmtp(configurazione(porta)).invia_avviso_annullamento(PRENOTAZIONE)
 
     email = message_from_bytes(casella.messaggi[0], policy=policy.default)
-    assert email["Subject"] == "Passeggiata annullata: sabato 9 gennaio 2027, 9:00-10:30"
+    assert email["Subject"] == "Passeggiata annullata: sabato 9 gennaio 2027, 9:00–10:30"
 
 
 def test_server_non_raggiungibile_errore_registrato_r19() -> None:

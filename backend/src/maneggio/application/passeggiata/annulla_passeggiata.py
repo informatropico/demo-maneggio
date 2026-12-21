@@ -1,6 +1,7 @@
 """Comando: Annulla passeggiata (solo il Gestore)."""
 
 import logging
+from dataclasses import dataclass, field
 from enum import StrEnum
 
 from maneggio.domain.passeggiata.calendario import Passeggiata
@@ -29,6 +30,14 @@ class AnnullamentoRifiutatoError(Exception):
         self.motivo = motivo
 
 
+@dataclass(frozen=True, slots=True)
+class EsitoAnnullamento:
+    """Le Prenotazioni annullate, divise tra avvisi recapitati e non recapitati."""
+
+    avvisate: list[Prenotazione] = field(default_factory=list)
+    non_recapitate: list[Prenotazione] = field(default_factory=list)
+
+
 class AnnullaPasseggiata:
     def __init__(
         self, orologio: Orologio, repository: RepositoryPrenotazioni, messaggi: InvioMessaggi
@@ -37,8 +46,8 @@ class AnnullaPasseggiata:
         self._repository = repository
         self._messaggi = messaggi
 
-    def execute(self, account: Account, passeggiata: Passeggiata) -> list[Prenotazione]:
-        """Restituisce le Prenotazioni annullate, i cui Ospiti vengono avvisati."""
+    def execute(self, account: Account, passeggiata: Passeggiata) -> EsitoAnnullamento:
+        """Annulla e avvisa ogni Ospite; il Gestore sa quali avvisi non sono arrivati."""
         if not account.e_gestore:
             raise AnnullamentoRifiutatoError(MotivoAnnullamentoRifiutato.NON_AUTORIZZATO)
         if not passeggiata.e_in_calendario():
@@ -48,9 +57,13 @@ class AnnullaPasseggiata:
         annullate = self._repository.annulla(passeggiata)
         if annullate is None:
             raise AnnullamentoRifiutatoError(MotivoAnnullamentoRifiutato.GIA_ANNULLATA)
+        esito = EsitoAnnullamento()
         for prenotazione in annullate:
             try:
                 self._messaggi.invia_avviso_annullamento(prenotazione)
             except InvioNonRiuscitoError:
                 logger.warning("Avviso non recapitato per la Prenotazione %s", prenotazione.id)
-        return annullate
+                esito.non_recapitate.append(prenotazione)
+            else:
+                esito.avvisate.append(prenotazione)
+        return esito

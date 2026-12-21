@@ -32,8 +32,8 @@ def test_ogni_sabato_e_domenica_ci_sono_2_passeggiate_una_per_turno() -> None:
 
 
 def test_turni_e_orari() -> None:
-    assert Turno.NOVE.etichetta == "9:00-10:30"
-    assert Turno.UNDICI.etichetta == "11:00-12:30"
+    assert Turno.NOVE.etichetta == "9:00–10:30"
+    assert Turno.UNDICI.etichetta == "11:00–12:30"
 
 
 def test_finestra_di_8_settimane_esempio_a3() -> None:

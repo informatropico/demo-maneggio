@@ -29,7 +29,7 @@ class Turno(StrEnum):
 
     @property
     def etichetta(self) -> str:
-        return f"{self.inizio.hour}:{self.inizio:%M}-{self.fine.hour}:{self.fine:%M}"
+        return f"{self.inizio.hour}:{self.inizio:%M}–{self.fine.hour}:{self.fine:%M}"
 
 
 @dataclass(frozen=True, slots=True, order=True)

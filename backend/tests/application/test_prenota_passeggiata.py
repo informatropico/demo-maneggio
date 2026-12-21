@@ -39,6 +39,7 @@ def test_confermata_subito_con_link_e_email_esempi_d1_e1(
     assert esito.prenotazione.stato is StatoPrenotazione.CONFERMATA
     assert repo.situazione(SABATO_9_ORE_9).posti_occupati == 6
     assert messaggi.conferme == [(esito.prenotazione, esito.link)]
+    assert esito.conferma_inviata is True
     assert repo.trova_per_link(impronta(esito.link)) == esito.prenotazione
 
 
@@ -98,6 +99,7 @@ def test_email_non_recapitata_la_prenotazione_resta_confermata_esempio_e3(
     esito = PrenotaPasseggiata(OrologioFisso(), repo, guasto).execute(richiesta(partecipanti=2))
 
     assert esito.prenotazione.stato is StatoPrenotazione.CONFERMATA
+    assert esito.conferma_inviata is False
     assert repo.situazione(SABATO_9_ORE_9).posti_occupati == 2
 
 

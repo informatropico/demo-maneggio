@@ -67,3 +67,17 @@ export function fineTurno(turno: string): string {
 export function dataBreve(data: string): string {
   return data.split("-").reverse().join("/");
 }
+
+const MOTIVI_NON_PRENOTABILE: Record<Exclude<VoceCalendario["stato"], "prenotabile">, string> = {
+  annullata: "Questa Passeggiata è stata annullata dal Gestore: scegline un'altra.",
+  completa: "Questa Passeggiata è completa: non ci sono posti liberi.",
+  iniziata: "Questa Passeggiata è già iniziata: non si può più prenotare.",
+};
+
+/** Perché la Passeggiata non si può prenotare; null se si può. Senza voce: fuori calendario. */
+export function motivoNonPrenotabile(voce: VoceCalendario | undefined): string | null {
+  if (voce === undefined) {
+    return "Questa Passeggiata non è nel calendario: si prenota il sabato e la domenica, fino a 8 settimane in anticipo.";
+  }
+  return voce.stato === "prenotabile" ? null : MOTIVI_NON_PRENOTABILE[voce.stato];
+}

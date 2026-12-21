@@ -152,6 +152,12 @@ Piccole variazioni rispetto al piano approvato, segnalate durante il lavoro. Nes
 - **Task 10**: i testi delle email stanno in `infrastructure/messaggi/testi.py` (nuovo), condivisi dagli adapter log e SMTP.
 - **Task 11–13**: `bun test` gira senza nuove dipendenze, ma `tsc` non conosce i tipi di `bun:test`. Per non aggiungere `@types/bun`, i file `*.test.ts` sono esclusi da `tsconfig.app.json`: li eseguono `bun test` e li controlla Biome. I task 11 e 12 sono in un solo commit perché condividono `App.tsx`.
 - **Verifica nel browser**: le email del log non comparivano con uvicorn, che configura solo i propri logger. Ora `api/main.py` configura il logger `maneggio`, e `migrations/env.py` usa `disable_existing_loggers=False` (prima spegneva i logger dell'app). Test: `tests/test_log_messaggi.py` (nuovo).
+- **Dopo la review (2026-12-21)**: correzioni concordate con l'utente; la spec registra R31–R33 e gli esempi C7, D5, G7.
+  - `AnnullaPasseggiata` restituisce un `EsitoAnnullamento`: l'API dà `ospiti_avvisati` (solo i recapitati) e `avvisi_non_recapitati` con telefono ed email; l'area del personale li mostra (R33).
+  - La risposta della Prenotazione ha `conferma_inviata`; la conferma a schermo dice se l'email non è partita (R19, E3).
+  - `Prenota.tsx` mostra perché una Passeggiata annullata, completa, iniziata o fuori calendario non si prenota, invece del modulo (`motivoNonPrenotabile` in `logic/calendario.ts`).
+  - Turno nelle email con il trattino lungo, "9:00–10:30" (E1); `backend/pyproject.toml` lo ammette in ruff (`allowed-confusables`). Chiavi React per posizione negli elenchi dei Partecipanti.
+  - Glossario: Personale, Informativa, Link personale, Posti liberi.
 - **Proof**: in più rispetto alla tabella, `tests/infrastructure/test_repository_prenotazioni.py`, `tests/test_dipendenze.py` e i test `bun test` in `frontend/src/logic/*.test.ts`.
 
 ## Rischi e assunzioni tecniche
@@ -171,8 +177,9 @@ Piccole variazioni rispetto al piano approvato, segnalate durante il lavoro. Nes
 | R14, R15, R16 | `tests/infrastructure/test_capienza_concorrente.py`, `tests/application/test_prenota_passeggiata.py` | `uv --directory backend run pytest -k "capienza or prenota"` |
 | R17, R18, R19, N5 | `tests/application/test_prenota_passeggiata.py`, `tests/infrastructure/test_invio_messaggi.py` | `uv --directory backend run pytest -k "prenota or messaggi"` |
 | R20–R24, N1, N2 | `tests/api/test_link_personale.py` | `uv --directory backend run pytest -k link_personale` |
-| R25–R28 | `tests/api/test_annullamento.py` | `uv --directory backend run pytest -k annullamento` |
+| R25–R28, R33 | `tests/api/test_annullamento.py` | `uv --directory backend run pytest -k annullamento` |
 | R29, R30 | `tests/api/test_elenco_partecipanti.py`, `tests/api/test_accesso_personale.py` | `uv --directory backend run pytest -k "elenco or accesso"` |
+| R31, R32 | `frontend/src/logic/modulo.test.ts` (`riepilogoPosti`, `sottoI10Anni`) | `bun run --cwd frontend test` |
 | N6 | controllo manuale | `make dev-backend` e `make dev-frontend` |
 
 **End-to-end**: `tests/api/test_slice1_end_to_end.py` percorre tutti i criteri di successo dell'intento. Calendario, Prenotazione da 3, conferma registrata dall'invio finto, Disdetta, nuova Prenotazione, Annullamento del Gestore con avviso, elenco visto dall'Istruttore. Alla fine `make check` deve essere verde.

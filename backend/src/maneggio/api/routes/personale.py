@@ -105,8 +105,15 @@ def passeggiata_da_percorso(data: date, turno: str) -> Passeggiata:
 PasseggiataDalPercorso = Annotated[Passeggiata, Depends(passeggiata_da_percorso)]
 
 
+class ContattoOut(BaseModel):
+    email: str
+    telefono: str
+
+
 class AnnullamentoOut(BaseModel):
     ospiti_avvisati: int
+    # Avvisi non recapitati: il Gestore contatta questi Ospiti a mano.
+    avvisi_non_recapitati: list[ContattoOut]
 
 
 class AnnullamentoRifiutatoOut(BaseModel):
@@ -124,7 +131,7 @@ def annulla_passeggiata(
     use_case: Annotated[AnnullaPasseggiata, Depends(get_annulla_passeggiata)],
 ) -> AnnullamentoOut | JSONResponse:
     try:
-        annullate = use_case.execute(account, passeggiata)
+        esito = use_case.execute(account, passeggiata)
     except AnnullamentoRifiutatoError as rifiuto:
         if rifiuto.motivo is MotivoAnnullamentoRifiutato.NON_AUTORIZZATO:
             raise HTTPException(
@@ -134,7 +141,12 @@ def annulla_passeggiata(
             status_code=status.HTTP_409_CONFLICT,
             content=AnnullamentoRifiutatoOut(motivo=rifiuto.motivo.value).model_dump(),
         )
-    return AnnullamentoOut(ospiti_avvisati=len(annullate))
+    return AnnullamentoOut(
+        ospiti_avvisati=len(esito.avvisate),
+        avvisi_non_recapitati=[
+            ContattoOut(email=p.email, telefono=p.telefono) for p in esito.non_recapitate
+        ],
+    )
 
 
 class PrenotazioneDelPersonaleOut(BaseModel):

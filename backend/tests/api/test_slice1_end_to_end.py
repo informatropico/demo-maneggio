@@ -48,7 +48,10 @@ def test_slice_1_dall_inizio_alla_fine(
 
     # PASS-S1.5: il Gestore annulla, l'Ospite riceve l'avviso.
     accedi(client, "gestore")
-    assert client.post(f"/personale{SABATO}/annullamento").json() == {"ospiti_avvisati": 1}
+    assert client.post(f"/personale{SABATO}/annullamento").json() == {
+        "ospiti_avvisati": 1,
+        "avvisi_non_recapitati": [],
+    }
     assert [p.email for p in messaggi.avvisi] == ["paolo@example.com"]
     assert voce(client, "2027-01-09", "09:00")["stato"] == "annullata"
     assert client.get(f"/prenotazioni/{paolo['link']}").json()["stato"] == "annullata"

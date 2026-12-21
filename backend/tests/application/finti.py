@@ -23,13 +23,16 @@ class InvioMessaggiFinto:
     conferme: list[tuple[Prenotazione, str]] = field(default_factory=list)
     avvisi: list[Prenotazione] = field(default_factory=list)
     guasto: bool = False
+    indirizzi_guasti: set[str] = field(default_factory=set)
+
+    def _verifica(self, prenotazione: Prenotazione) -> None:
+        if self.guasto or prenotazione.email in self.indirizzi_guasti:
+            raise InvioNonRiuscitoError("indirizzo inesistente")
 
     def invia_conferma(self, prenotazione: Prenotazione, link: str) -> None:
-        if self.guasto:
-            raise InvioNonRiuscitoError("indirizzo inesistente")
+        self._verifica(prenotazione)
         self.conferme.append((prenotazione, link))
 
     def invia_avviso_annullamento(self, prenotazione: Prenotazione) -> None:
-        if self.guasto:
-            raise InvioNonRiuscitoError("indirizzo inesistente")
+        self._verifica(prenotazione)
         self.avvisi.append(prenotazione)

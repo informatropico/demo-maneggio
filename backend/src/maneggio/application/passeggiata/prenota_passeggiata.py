@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 class PrenotazioneConfermata:
     prenotazione: Prenotazione
     link: str
+    conferma_inviata: bool
 
 
 class PrenotaPasseggiata:
@@ -64,4 +65,5 @@ class PrenotaPasseggiata:
         except InvioNonRiuscitoError:
             # R19: la Prenotazione resta confermata, l'Ospite ha già visto il link a schermo.
             logger.warning("Conferma non recapitata per la Prenotazione %s", prenotazione.id)
-        return PrenotazioneConfermata(prenotazione, link)
+            return PrenotazioneConfermata(prenotazione, link, conferma_inviata=False)
+        return PrenotazioneConfermata(prenotazione, link, conferma_inviata=True)

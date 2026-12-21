@@ -1,6 +1,6 @@
 # Spec: Passeggiata, Walking Skeleton
 
-_Ultimo aggiornamento: 2026-12-21 · Fonte: docs/features/passeggiata-walking-skeleton/intent.md · Stato: approvata_
+_Ultimo aggiornamento: 2026-12-21 · Fonte: docs/features/passeggiata-walking-skeleton/intent.md · Stato: approvata, aggiornata dopo la review del 2026-12-21_
 
 _Storie di origine: PASS-S1.1, PASS-S1.2, PASS-S1.3, PASS-S1.4, PASS-S1.5, PASS-S1.6_
 
@@ -37,17 +37,19 @@ Negli esempi, oggi è lunedì 21 dicembre 2026. Persone ed email sono inventate.
 - Esempio C4: l'Ospite inserisce 9 Partecipanti → Prenotazione rifiutata: massimo 8 Partecipanti.
 - Esempio C5: l'Ospite compila tutto ma non accetta l'informativa → Prenotazione rifiutata: informativa non accettata.
 - Esempio C6: Laura ha già una Prenotazione da 2 su sabato 9 gennaio alle 9:00 → ne fa un'altra da 1 sulla stessa Passeggiata con la stessa email → seconda Prenotazione confermata, con il suo link personale; occupa 3 posti in tutto.
+- Esempio C7: Laura inserisce Sofia Bianchi (nata il 22/05/2017), che sabato 9 gennaio 2027 avrà 9 anni → accanto a Sofia compare "sotto i 10 anni", con l'avviso che può partecipare e che l'accompagnatore lo decide l'Istruttore il giorno stesso → la Prenotazione si conferma come le altre; l'avviso compare anche nella conferma e dal link personale.
 
 ### Regola D: una Passeggiata non supera mai 8 Partecipanti; se i posti bastano la Prenotazione è confermata subito, altrimenti è rifiutata per intero (PASS-S1.2)
 - Esempio D1: sabato 9 gennaio alle 9:00 ha 5 posti liberi → Laura prenota per 3 → Prenotazione confermata; posti liberi 2.
 - Esempio D2: 2 posti liberi → un Ospite prenota per 4 → Prenotazione rifiutata per intero: i posti non bastano; posti liberi ancora 2.
 - Esempio D3: 2 posti liberi → due Ospiti prenotano quasi nello stesso istante, per 2 e per 1 → una Prenotazione confermata, l'altra rifiutata; la Passeggiata ha 8 Partecipanti, non 9.
 - Esempio D4: Passeggiata senza Prenotazioni → un Ospite prenota per 8 → Prenotazione confermata; posti liberi 0.
+- Esempio D5: 2 posti liberi → un Ospite prova a prenotare per 4 → Prenotazione rifiutata con "I posti non bastano: ne restano 2". Mentre compila il modulo, l'Ospite vede già quanti posti resterebbero dopo la sua Prenotazione, o che i suoi Partecipanti sono più dei posti liberi.
 
 ### Regola E: dopo ogni Prenotazione confermata l'Ospite riceve la conferma con il link personale (PASS-S1.3)
 - Esempio E1: Laura conferma la Prenotazione C1 → vede subito a schermo la conferma con il link personale e riceve un'email a laura.bianchi@example.com con "sabato 9 gennaio 2027, 9:00–10:30", i 3 Partecipanti e il link personale.
 - Esempio E2: Prenotazione rifiutata (come D2) → nessuna email.
-- Esempio E3: l'email di conferma non viene recapitata (indirizzo sbagliato) → la Prenotazione resta confermata e i posti restano occupati.
+- Esempio E3: l'email di conferma non viene recapitata (indirizzo sbagliato) → la Prenotazione resta confermata e i posti restano occupati; la conferma a schermo dice che l'email non è partita e invita a conservare il link personale.
 
 ### Regola F: con il link personale l'Ospite fa la Disdetta di tutta la Prenotazione, fino all'inizio della Passeggiata; i posti tornano liberi (PASS-S1.4)
 - Esempio F1: Laura apre il link personale e disdice → Prenotazione disdetta; i posti liberi del Turno salgono da 2 a 5.
@@ -63,6 +65,7 @@ Negli esempi, oggi è lunedì 21 dicembre 2026. Persone ed email sono inventate.
 - Esempio G4: sabato 9 gennaio alle 9:30 il Gestore prova ad annullare la Passeggiata delle 9:00 → operazione rifiutata: Passeggiata già iniziata.
 - Esempio G5: una Passeggiata ha una Prenotazione confermata di Laura e una disdetta di Paolo → il Gestore la annulla → l'avviso arriva solo a Laura.
 - Esempio G6: il Gestore prova ad annullare una Passeggiata già annullata → operazione rifiutata: già annullata.
+- Esempio G7: domenica 10 gennaio alle 11:00 ha le Prenotazioni di Laura e di Paolo; l'avviso a Paolo non viene recapitato → l'Annullamento resta valido; il Gestore vede "1 Ospite avvisato via email" e il telefono e l'email di Paolo, da contattare a mano.
 
 ### Regola H: solo Gestore e Istruttori, con il proprio account, vedono l'elenco dei Partecipanti di una Passeggiata, raggruppati per Prenotazione, con i contatti dell'Ospite (PASS-S1.6)
 - Esempio H1: un Istruttore accede e apre sabato 9 gennaio alle 9:00 → vede "Laura Bianchi (333 1234567, laura.bianchi@example.com): Laura Bianchi 12/03/1985, Marco Bianchi 04/07/1983, Sofia Bianchi 22/05/2017".
@@ -81,6 +84,8 @@ Negli esempi, oggi è lunedì 21 dicembre 2026. Persone ed email sono inventate.
 - Se l'email di conferma non viene recapitata, la Prenotazione resta confermata: l'Ospite ha già visto a schermo la conferma con il link personale.
 - Lo stesso Ospite può fare più Prenotazioni indipendenti sulla stessa Passeggiata.
 - L'età minima di 16 anni non si controlla nella Slice 1 (PASS-S2.3); la data di nascita si raccoglie comunque.
+- L'avviso "sotto i 10 anni" all'Ospite è solo informativo: non blocca la Prenotazione e non decide l'accompagnatore, che resta fuori ambito. L'evidenza dei bambini sotto i 10 anni nell'elenco del personale resta in PASS-S2.8.
+- L'Ospite vede quanti posti restano, nel modulo e nel rifiuto (anticipato da PASS-S2.4). Resta in PASS-S2.4 il percorso guidato dopo il rifiuto: togliere Partecipanti o scegliere un altro Turno.
 
 ## Requisiti funzionali (EARS)
 Il sistema è "la piattaforma".
@@ -102,13 +107,15 @@ Il sistema è "la piattaforma".
 - **R12** (Regola B): If la Passeggiata è già iniziata, then the piattaforma shall rifiutare la Prenotazione indicando che la Passeggiata è già iniziata.
 - **R13** (Regola B): If la data della Passeggiata è oltre 56 giorni dopo oggi, then the piattaforma shall rifiutare la Prenotazione.
 - **R14** (Regola D): When l'Ospite invia una Prenotazione valida e i posti liberi sono almeno quanti i suoi Partecipanti, the piattaforma shall confermarla subito.
-- **R15** (Regola D): If i posti liberi sono meno dei Partecipanti, then the piattaforma shall rifiutare la Prenotazione per intero, senza occupare posti, indicando che i posti non bastano.
+- **R15** (Regola D): If i posti liberi sono meno dei Partecipanti, then the piattaforma shall rifiutare la Prenotazione per intero, senza occupare posti, indicando che i posti non bastano e quanti posti liberi restano.
 - **R16** (Regola D): The piattaforma shall impedire che una Passeggiata superi 8 Partecipanti, anche quando più Prenotazioni arrivano nello stesso istante.
+- **R31** (Regola D): While l'Ospite compila la Prenotazione, the piattaforma shall mostrare quanti posti liberi resterebbero dopo la sua Prenotazione, o che i Partecipanti superano i posti liberi.
+- **R32** (Regola C): While mostra all'Ospite i Partecipanti (modulo, conferma, link personale), the piattaforma shall segnalare, solo a titolo informativo, chi il giorno della Passeggiata avrà meno di 10 anni, ricordando che l'accompagnatore lo decide l'Istruttore il giorno stesso.
 
 **Conferma**
 - **R17** (Regola E): When una Prenotazione è confermata, the piattaforma shall mostrare subito all'Ospite la conferma con il link personale.
 - **R18** (Regola E): When una Prenotazione è confermata, the piattaforma shall inviare all'email dell'Ospite la conferma con data, Turno, Partecipanti e link personale.
-- **R19** (Regola E): If l'email di conferma non viene recapitata, then the piattaforma shall mantenere la Prenotazione confermata.
+- **R19** (Regola E): If l'email di conferma non viene recapitata, then the piattaforma shall mantenere la Prenotazione confermata e dire all'Ospite, nella conferma a schermo, che l'email non è partita.
 
 **Disdetta**
 - **R20** (Regola F): When l'Ospite apre il link personale, the piattaforma shall mostrare la sua Prenotazione con Passeggiata, Partecipanti e stato (confermata, disdetta o annullata).
@@ -120,6 +127,7 @@ Il sistema è "la piattaforma".
 **Annullamento**
 - **R25** (Regola G): When il Gestore annulla una Passeggiata non ancora iniziata, the piattaforma shall annullare tutte le sue Prenotazioni confermate e renderla non prenotabile.
 - **R26** (Regola G): When una Passeggiata viene annullata, the piattaforma shall inviare un avviso via email a ogni Ospite con una Prenotazione confermata su quella Passeggiata.
+- **R33** (Regola G): If un avviso di Annullamento non viene recapitato, then the piattaforma shall mantenere l'Annullamento e mostrare al Gestore telefono ed email degli Ospiti da avvisare a mano, senza contarli tra gli avvisati.
 - **R27** (Regola G): If chi chiede l'Annullamento non è il Gestore, then the piattaforma shall rifiutarlo.
 - **R28** (Regola G): If la Passeggiata è già iniziata o già annullata, then the piattaforma shall rifiutare l'Annullamento.
 
@@ -141,3 +149,8 @@ Il sistema è "la piattaforma".
 ## Questioni aperte
 - Testo dell'informativa sul trattamento dei dati personali: lo fornisce il Gestore. Non blocca la spec, serve prima dell'uso reale.
 - Il limite delle 8 settimane è provvisorio (H3): da rivedere con il Gestore prima di PASS-S2.2.
+
+## Variazioni dopo la review
+Review del 2026-12-21, sull'implementazione della Slice 1. Decisioni prese con l'utente.
+- **Tenuti e registrati**: l'avviso "sotto i 10 anni" all'Ospite (C7, R32) e i posti rimasti nel modulo e nel rifiuto (D5, R15, R31). Erano già implementati ma non tracciati.
+- **Aggiunti**: la conferma a schermo dice se l'email non è partita (E3, R19); il Gestore vede gli avvisi di Annullamento non recapitati (G7, R33).

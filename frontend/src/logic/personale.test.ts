@@ -27,8 +27,17 @@ describe("area del personale", () => {
   });
 
   test("esito dell'Annullamento", () => {
-    expect(messaggioAnnullamento(0)).toBe("Passeggiata annullata. Nessun Ospite da avvisare.");
-    expect(messaggioAnnullamento(1)).toBe("Passeggiata annullata. 1 Ospite avvisato via email.");
-    expect(messaggioAnnullamento(3)).toBe("Passeggiata annullata. 3 Ospiti avvisati via email.");
+    expect(messaggioAnnullamento(0, 0)).toBe("Passeggiata annullata. Nessun Ospite da avvisare.");
+    expect(messaggioAnnullamento(1, 0)).toBe("Passeggiata annullata. 1 Ospite avvisato via email.");
+    expect(messaggioAnnullamento(3, 0)).toBe("Passeggiata annullata. 3 Ospiti avvisati via email.");
+  });
+
+  test("gli avvisi non recapitati non si contano come avvisati (G7)", () => {
+    expect(messaggioAnnullamento(1, 1)).toBe(
+      "Passeggiata annullata. 1 Ospite avvisato via email. 1 avviso non recapitato: contatta l'Ospite qui sotto.",
+    );
+    expect(messaggioAnnullamento(0, 2)).toBe(
+      "Passeggiata annullata. 2 avvisi non recapitati: contatta gli Ospiti qui sotto.",
+    );
   });
 });

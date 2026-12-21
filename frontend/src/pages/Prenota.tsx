@@ -6,7 +6,12 @@ import {
   prenota,
   type VoceCalendario,
 } from "../api/passeggiate.ts";
-import { dataBreve, descriviPasseggiata, fineTurno } from "../logic/calendario.ts";
+import {
+  dataBreve,
+  descriviPasseggiata,
+  fineTurno,
+  motivoNonPrenotabile,
+} from "../logic/calendario.ts";
 import {
   type Bozza,
   bozzaVuota,
@@ -22,8 +27,13 @@ import { hashDi } from "../logic/navigazione.ts";
 
 type Props = { data: string; turno: string };
 
+type StatoPasseggiata =
+  | { tipo: "caricamento" }
+  | { tipo: "errore" }
+  | { tipo: "pronta"; voce: VoceCalendario | undefined };
+
 export function Prenota({ data, turno }: Props) {
-  const [voce, setVoce] = useState<VoceCalendario | null>(null);
+  const [passeggiata, setPasseggiata] = useState<StatoPasseggiata>({ tipo: "caricamento" });
   const [bozza, setBozza] = useState<Bozza>(bozzaVuota);
   const [errori, setErrori] = useState<ErroreApi[]>([]);
   const [postiLiberiRifiuto, setPostiLiberiRifiuto] = useState<number | null>(null);
@@ -36,16 +46,47 @@ export function Prenota({ data, turno }: Props) {
   useEffect(() => {
     const controller = new AbortController();
     caricaCalendario(controller.signal)
-      .then((voci) => setVoce(voci.find((v) => v.data === data && v.turno === turno) ?? null))
-      .catch(() => undefined);
+      .then((voci) =>
+        setPasseggiata({
+          tipo: "pronta",
+          voce: voci.find((v) => v.data === data && v.turno === turno),
+        }),
+      )
+      .catch(() => {
+        if (!controller.signal.aborted) setPasseggiata({ tipo: "errore" });
+      });
     return () => controller.abort();
   }, [data, turno]);
 
   if (confermata) return <Conferma prenotazione={confermata} />;
 
   const descrizione = descriviPasseggiata(data, turno, fineTurno(turno));
+  const tornaAlCalendario = <a href={hashDi({ pagina: "calendario" })}>← Torna al calendario</a>;
+
+  if (passeggiata.tipo === "caricamento") return <p className="nota">Caricamento…</p>;
+  if (passeggiata.tipo === "errore") {
+    return (
+      <section>
+        {tornaAlCalendario}
+        <p className="avviso errore">Non riusciamo a raggiungere il maneggio. Riprova tra poco.</p>
+      </section>
+    );
+  }
+  const { voce } = passeggiata;
+  const motivo = motivoNonPrenotabile(voce);
+  if (voce === undefined || motivo !== null) {
+    return (
+      <section>
+        {tornaAlCalendario}
+        <h1>Prenotazione</h1>
+        <p className="sottotitolo">{descrizione}</p>
+        <p className="avviso errore">{motivo}</p>
+      </section>
+    );
+  }
+
   const partecipanti = 1 + bozza.altri.length;
-  const postiLiberi = voce?.posti_liberi ?? CAPIENZA;
+  const postiLiberi = voce.posti_liberi;
   const posti = riepilogoPosti(partecipanti, postiLiberi);
 
   const aggiorna = (modifica: (b: Bozza) => Bozza) => setBozza((b) => modifica(structuredClone(b)));
@@ -109,16 +150,10 @@ export function Prenota({ data, turno }: Props) {
 
   return (
     <section>
-      <a href={hashDi({ pagina: "calendario" })}>← Torna al calendario</a>
+      {tornaAlCalendario}
       <h1>Prenotazione</h1>
       <p className="sottotitolo">
-        {descrizione}
-        {voce && voce.stato === "prenotabile" && (
-          <>
-            {" "}
-            · <strong>{voce.posti_liberi} posti liberi</strong>
-          </>
-        )}
+        {descrizione} · <strong>{voce.posti_liberi} posti liberi</strong>
       </p>
 
       {errori.length > 0 && (
@@ -306,8 +341,10 @@ function Conferma({ prenotazione }: { prenotazione: PrenotazioneConfermata }) {
   return (
     <section>
       <p className="avviso successo" role="status">
-        <strong>Prenotazione confermata.</strong> Ti abbiamo inviato la conferma a{" "}
-        {prenotazione.email}.
+        <strong>Prenotazione confermata.</strong>{" "}
+        {prenotazione.conferma_inviata
+          ? `Ti abbiamo inviato la conferma a ${prenotazione.email}.`
+          : `Non siamo riusciti a inviare la conferma a ${prenotazione.email}: conserva il link personale qui sotto.`}
       </p>
       <dl className="dettagli">
         <dt>Passeggiata</dt>
@@ -350,7 +387,8 @@ export function ElencoPartecipanti({
   return (
     <ul className="partecipanti">
       {prenotazione.partecipanti.map((p, i) => (
-        <li key={`${p.nome}-${p.cognome}-${p.data_nascita}`}>
+        // biome-ignore lint/suspicious/noArrayIndexKey: elenco in sola lettura, l'ordine è quello della Prenotazione
+        <li key={i}>
           {p.nome} {p.cognome}
           {p.data_nascita && <> · {dataBreve(p.data_nascita)}</>}
           {i === 0 && <span className="nota"> (Ospite)</span>}

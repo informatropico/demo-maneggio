@@ -46,16 +46,26 @@ export async function caricaElenco(
   return (await risposta.json()) as ElencoApi;
 }
 
+export type ContattoApi = { email: string; telefono: string };
+
 export type EsitoAnnullamento =
-  { ok: true; ospitiAvvisati: number } | { ok: false; motivo: string };
+  | { ok: true; ospitiAvvisati: number; nonRecapitati: ContattoApi[] }
+  | { ok: false; motivo: string };
 
 export async function annulla(data: string, turno: string): Promise<EsitoAnnullamento> {
   const risposta = await fetch(`/api/personale/passeggiate/${percorso(data, turno)}/annullamento`, {
     method: "POST",
   });
   if (risposta.ok) {
-    const corpo = (await risposta.json()) as { ospiti_avvisati: number };
-    return { ok: true, ospitiAvvisati: corpo.ospiti_avvisati };
+    const corpo = (await risposta.json()) as {
+      ospiti_avvisati: number;
+      avvisi_non_recapitati: ContattoApi[];
+    };
+    return {
+      ok: true,
+      ospitiAvvisati: corpo.ospiti_avvisati,
+      nonRecapitati: corpo.avvisi_non_recapitati,
+    };
   }
   if (risposta.status === 409) {
     return { ok: false, motivo: ((await risposta.json()) as { motivo: string }).motivo };

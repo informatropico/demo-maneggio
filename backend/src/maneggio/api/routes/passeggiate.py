@@ -75,6 +75,7 @@ class PrenotazioneIn(BaseModel):
 
 class PrenotazioneConfermataOut(PrenotazioneOut):
     link: str
+    conferma_inviata: bool
 
 
 @router.post(
@@ -117,4 +118,6 @@ def prenota_passeggiata(
             ).model_dump(),
         )
     base = PrenotazioneOut.da(esito.prenotazione)
-    return PrenotazioneConfermataOut(**base.model_dump(), link=esito.link)
+    return PrenotazioneConfermataOut(
+        **base.model_dump(), link=esito.link, conferma_inviata=esito.conferma_inviata
+    )

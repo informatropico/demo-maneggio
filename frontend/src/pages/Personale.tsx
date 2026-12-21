@@ -6,6 +6,7 @@ import {
   accedi,
   accountCorrente,
   annulla,
+  type ContattoApi,
   caricaElenco,
   type ElencoApi,
   esci,
@@ -104,6 +105,7 @@ function AreaPersonale({ account, onUscita }: { account: AccountApi; onUscita: (
   const [elenco, setElenco] = useState<ElencoApi | null>(null);
   const [avviso, setAvviso] = useState<{ tipo: "successo" | "errore"; testo: string } | null>(null);
   const [conferma, setConferma] = useState(false);
+  const [daContattare, setDaContattare] = useState<ContattoApi[]>([]);
   const [statoSistema, setStatoSistema] = useState("verifica…");
 
   const ricaricaCalendario = useCallback(async () => {
@@ -140,9 +142,13 @@ function AreaPersonale({ account, onUscita }: { account: AccountApi; onUscita: (
   async function confermaAnnullamento() {
     setConferma(false);
     const esito = await annulla(data, turno);
-    if (esito.ok)
-      setAvviso({ tipo: "successo", testo: messaggioAnnullamento(esito.ospitiAvvisati) });
-    else {
+    if (esito.ok) {
+      setAvviso({
+        tipo: esito.nonRecapitati.length > 0 ? "errore" : "successo",
+        testo: messaggioAnnullamento(esito.ospitiAvvisati, esito.nonRecapitati.length),
+      });
+      setDaContattare(esito.nonRecapitati);
+    } else {
       const testi: Record<string, string> = {
         gia_annullata: "La Passeggiata è già annullata.",
         passeggiata_iniziata: "La Passeggiata è già iniziata: non si può annullare.",
@@ -177,6 +183,7 @@ function AreaPersonale({ account, onUscita }: { account: AccountApi; onUscita: (
             setScelta(e.target.value);
             setAvviso(null);
             setConferma(false);
+            setDaContattare([]);
           }}
         >
           {voci.map((v) => (
@@ -194,6 +201,17 @@ function AreaPersonale({ account, onUscita }: { account: AccountApi; onUscita: (
         <p className={`avviso ${avviso.tipo}`} role="status">
           {avviso.testo}
         </p>
+      )}
+
+      {daContattare.length > 0 && (
+        <ul className="partecipanti">
+          {daContattare.map((c) => (
+            <li key={c.email + c.telefono}>
+              <a href={`tel:${c.telefono}`}>{c.telefono}</a> ·{" "}
+              <a href={`mailto:${c.email}`}>{c.email}</a>
+            </li>
+          ))}
+        </ul>
       )}
 
       {elenco?.annullata && <p className="avviso errore">Questa Passeggiata è annullata.</p>}
@@ -226,8 +244,9 @@ function AreaPersonale({ account, onUscita }: { account: AccountApi; onUscita: (
                       <a href={`mailto:${p.email}`}>{p.email}</a>
                     </td>
                     <td>
-                      {p.partecipanti.map((x) => (
-                        <div key={`${x.nome}-${x.cognome}-${x.data_nascita}`}>
+                      {p.partecipanti.map((x, posizione) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: elenco in sola lettura, l'ordine è quello della Prenotazione
+                        <div key={posizione}>
                           {x.nome} {x.cognome}
                           {x.data_nascita && (
                             <span className="nota"> · {dataBreve(x.data_nascita)}</span>

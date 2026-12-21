@@ -16,7 +16,19 @@ def test_prenotazione_confermata_con_link_personale_esempi_c1_e1(
     assert [p["nome"] for p in dati["partecipanti"]] == ["Laura", "Marco", "Sofia"]
     assert dati["telefono"] == "333 1234567"
     assert len(dati["link"]) >= 40
+    assert dati["conferma_inviata"] is True
     assert messaggi.conferme[0][1] == dati["link"]
+
+
+def test_email_non_recapitata_la_conferma_lo_dice_esempio_e3(
+    client: TestClient, messaggi: InvioMessaggiFinto
+) -> None:
+    messaggi.guasto = True
+
+    dati = prenota(client, partecipanti=2)
+
+    assert dati["stato"] == "confermata"
+    assert dati["conferma_inviata"] is False
 
 
 def test_dati_mancanti_con_campi_indicati_esempio_c3(client: TestClient) -> None:
