@@ -26,4 +26,4 @@ Colonne: le attività del Backbone. Righe: le slice. In ogni cella, le storie co
 
 ## Promozione a feature
 Aggiornata da `sdlc-intent` quando una slice diventa una feature.
-- _Nessuna promozione ancora._
+- PASS-S1.1, PASS-S1.2, PASS-S1.3, PASS-S1.4, PASS-S1.5, PASS-S1.6 → docs/features/passeggiata-walking-skeleton/
