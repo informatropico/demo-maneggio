@@ -4,8 +4,17 @@ Gestionale per un maneggio: cavalli, box, allievi, istruttori, lezioni e fide.
 È il progetto pilota del metodo **AI-SDLC**: il codice è sviluppato con agenti (Claude Code, Gemini CLI)
 seguendo le procedure del repo esterno `ai-sdlc-workflow`.
 
-Stato attuale: **scheletro + tracer bullet** (`GET /health` e una pagina React con lo stato di connessione).
-Nessuna feature di business ancora.
+Stato attuale: **Slice 1 delle Passeggiate** (`docs/features/passeggiata-walking-skeleton/`). L'Ospite prenota
+una Passeggiata del weekend, riceve la conferma con il link personale e può fare la Disdetta. Il Gestore annulla le
+Passeggiate, e Gestore e Istruttori consultano l'elenco dei Partecipanti.
+
+Gli account del personale si creano da terminale (la password viene chiesta due volte):
+
+```bash
+uv --directory backend run python -m maneggio.infrastructure.cli crea-account mario --ruolo gestore
+```
+
+In sviluppo le email all'Ospite non partono: compaiono nel log del backend (`INVIO_MESSAGGI=log`).
 
 ## Prerequisiti
 
@@ -36,7 +45,7 @@ Il frontend chiama `/api/*`; in sviluppo Vite lo inoltra al backend togliendo il
 ## Test e qualità
 
 ```bash
-make test     # solo pytest
+make test     # pytest e bun test
 make format   # autoformat backend (ruff) e frontend (Biome)
 make check    # lint, format-check, type-check (mypy, tsc) e test: obbligatorio prima di chiudere un task
 ```

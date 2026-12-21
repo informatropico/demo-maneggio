@@ -24,3 +24,4 @@ Cosa diventa più facile, cosa più difficile, cosa resta da fare.
 ## Indice
 
 - [0001. Clean Architecture con SQLite portabile su PostgreSQL](0001-clean-architecture-e-sqlite.md)
+- [0002. Passeggiata: capienza atomica, accesso del personale e invio messaggi](0002-passeggiata-capienza-accesso-messaggi.md)
