@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,6 +20,15 @@ class Settings(BaseSettings):
     url_frontend: str = "http://localhost:5173/#"
     # In produzione (HTTPS) il cookie di sessione del personale va marcato Secure.
     cookie_sicuro: bool = False
+
+    # Invio messaggi all'Ospite: "log" in sviluppo, "smtp" nell'uso reale.
+    invio_messaggi: Literal["log", "smtp"] = "log"
+    smtp_host: str = "localhost"
+    smtp_porta: int = 587
+    smtp_mittente: str = "passeggiate@maneggio.example"
+    smtp_utente: str = ""
+    smtp_password: str = ""
+    smtp_starttls: bool = True
 
 
 @lru_cache

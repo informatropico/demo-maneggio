@@ -23,6 +23,7 @@ from maneggio.infrastructure.db.engine import build_engine
 from maneggio.infrastructure.db.health_check import SqlAlchemyHealthCheck
 from maneggio.infrastructure.db.passeggiata_repository import SqlAlchemyRepositoryPrenotazioni
 from maneggio.infrastructure.messaggi.log import InvioMessaggiNelLog
+from maneggio.infrastructure.messaggi.smtp import ConfigurazioneSmtp, InvioMessaggiSmtp
 from maneggio.infrastructure.orologio import OrologioDiSistema
 
 
@@ -40,7 +41,20 @@ def get_orologio() -> Orologio:
 
 
 def get_invio_messaggi() -> InvioMessaggi:
-    return InvioMessaggiNelLog(get_settings().url_frontend)
+    impostazioni = get_settings()
+    if impostazioni.invio_messaggi == "smtp":
+        return InvioMessaggiSmtp(
+            ConfigurazioneSmtp(
+                host=impostazioni.smtp_host,
+                porta=impostazioni.smtp_porta,
+                mittente=impostazioni.smtp_mittente,
+                utente=impostazioni.smtp_utente,
+                password=impostazioni.smtp_password,
+                starttls=impostazioni.smtp_starttls,
+                url_base_link=impostazioni.url_frontend,
+            )
+        )
+    return InvioMessaggiNelLog(impostazioni.url_frontend)
 
 
 def get_repository_prenotazioni(
