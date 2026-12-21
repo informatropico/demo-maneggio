@@ -1,6 +1,6 @@
 # Plan: Passeggiata, Walking Skeleton
 
-_Ultimo aggiornamento: 2026-12-21 · Fonti: docs/features/passeggiata-walking-skeleton/intent.md, spec.md · Stato: approvato_
+_Ultimo aggiornamento: 2026-12-21 · Fonti: docs/features/passeggiata-walking-skeleton/intent.md, spec.md · Stato: approvato, implementato_
 
 ## Obiettivo
 Rendere usabile la Slice 1 di Passeggiata dall'inizio alla fine. L'Ospite vede il calendario delle Passeggiate con i posti liberi, fa una Prenotazione, riceve la conferma con il link personale e può fare la Disdetta. Il Gestore annulla una Passeggiata e gli Ospiti vengono avvisati. Gestore e Istruttori consultano l'elenco dei Partecipanti con il proprio account. Il piano copre R1–R30 e N1–N6 della spec e rispetta i layer `domain/`, `application/`, `infrastructure/` e `api/` (ADR 0001).
@@ -143,6 +143,16 @@ Ordinati per esecuzione, dal più rischioso. Ogni task parte da un test che fall
 - **File**: `docs/adr/0002-passeggiata-capienza-accesso-messaggi.md`, `docs/adr/README.md`
 - **Cosa**: le decisioni tecniche di questo piano.
 - **Verifica**: revisione dell'utente.
+
+## Variazioni durante l'implementazione
+Piccole variazioni rispetto al piano approvato, segnalate durante il lavoro. Nessuna cambia requisiti, decisioni tecniche o ordine dei task.
+- **Task 5**: l'adapter di Invio messaggi nel log (`infrastructure/messaggi/log.py`) è stato creato nel task 5 invece che nel 10, perché serviva per cablare le API. Il task 10 ha aggiunto SMTP, testi delle email e scelta da configurazione.
+- **Task 3**: `migrations/env.py` non importava i modelli ORM, quindi `alembic --autogenerate` vedeva un metadata vuoto. Ora li importa, e `tests/infrastructure/test_migrazioni.py` (nuovo) verifica che migrazione e modelli coincidano.
+- **Task 7**: oltre a `password.py` e `sessioni.py`, l'accesso del personale ha `infrastructure/accesso/account.py` (nuovo) per il repository degli account. `Ruolo` e `Account` stanno in `domain/passeggiata/personale.py` (nuovo).
+- **Task 10**: i testi delle email stanno in `infrastructure/messaggi/testi.py` (nuovo), condivisi dagli adapter log e SMTP.
+- **Task 11–13**: `bun test` gira senza nuove dipendenze, ma `tsc` non conosce i tipi di `bun:test`. Per non aggiungere `@types/bun`, i file `*.test.ts` sono esclusi da `tsconfig.app.json`: li eseguono `bun test` e li controlla Biome. I task 11 e 12 sono in un solo commit perché condividono `App.tsx`.
+- **Verifica nel browser**: le email del log non comparivano con uvicorn, che configura solo i propri logger. Ora `api/main.py` configura il logger `maneggio`, e `migrations/env.py` usa `disable_existing_loggers=False` (prima spegneva i logger dell'app). Test: `tests/test_log_messaggi.py` (nuovo).
+- **Proof**: in più rispetto alla tabella, `tests/infrastructure/test_repository_prenotazioni.py`, `tests/test_dipendenze.py` e i test `bun test` in `frontend/src/logic/*.test.ts`.
 
 ## Rischi e assunzioni tecniche
 - **Rischio**: la concorrenza su SQLite non riflette quella di PostgreSQL → il test del task 3 copre l'UPDATE atomico; va ripetuto su PostgreSQL prima della migrazione (già previsto dall'ADR 0001).

@@ -91,7 +91,10 @@ export function Prenota({ data, turno }: Props) {
           autoComplete={autocomplete}
           aria-invalid={propri.length > 0}
           aria-describedby={propri.length > 0 ? `${id}-errore` : undefined}
-          onChange={(e) => cambia(e.target.value)}
+          onChange={(e) => {
+            cambia(e.target.value);
+            if (propri.length > 0) setErrori((tutti) => tutti.filter((x) => x.campo !== nome));
+          }}
         />
         {propri.length > 0 && (
           <p className="errore-campo" id={`${id}-errore`}>
@@ -261,6 +264,7 @@ export function Prenota({ data, turno }: Props) {
             onChange={(e) => {
               const accettata = e.target.checked;
               aggiorna((b) => ({ ...b, informativa: accettata }));
+              setErrori((tutti) => tutti.filter((x) => x.campo !== "informativa_accettata"));
             }}
           />
           <span>

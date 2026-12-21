@@ -31,10 +31,32 @@ a {
   padding: 0.85rem 1rem;
 }
 
+.barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
 .barra a {
   color: #fff;
   font-weight: 600;
   text-decoration: none;
+}
+
+.barra a.secondario {
+  font-weight: 400;
+  font-size: 0.875rem;
+  opacity: 0.9;
+}
+
+select {
+  width: 100%;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--linea);
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  background: #fff;
 }
 
 main {
