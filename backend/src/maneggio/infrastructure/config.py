@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173"]
     # Indirizzo pubblico del frontend: serve per comporre il link personale nelle email.
     url_frontend: str = "http://localhost:5173/#"
+    # In produzione (HTTPS) il cookie di sessione del personale va marcato Secure.
+    cookie_sicuro: bool = False
 
 
 @lru_cache

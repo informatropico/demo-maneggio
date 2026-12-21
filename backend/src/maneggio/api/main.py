@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from maneggio.api.routes import health, passeggiate, prenotazioni
+from maneggio.api.routes import health, passeggiate, personale, prenotazioni
 from maneggio.infrastructure.config import get_settings
 
 
@@ -16,6 +16,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(passeggiate.router)
     app.include_router(prenotazioni.router)
+    app.include_router(personale.router)
     return app
 
 

@@ -7,11 +7,15 @@ from fastapi import Depends
 from sqlalchemy import Engine
 
 from maneggio.application.health.get_health import GetHealth
+from maneggio.application.passeggiata.accedi import Accedi, Esci, VerificaSessione
 from maneggio.application.passeggiata.consulta_calendario import ConsultaCalendario
 from maneggio.application.passeggiata.consulta_prenotazione import ConsultaPrenotazione
 from maneggio.application.passeggiata.disdici_prenotazione import DisdiciPrenotazione
 from maneggio.application.passeggiata.prenota_passeggiata import PrenotaPasseggiata
 from maneggio.domain.passeggiata.ports import InvioMessaggi, Orologio, RepositoryPrenotazioni
+from maneggio.infrastructure.accesso.account import SqlAlchemyRepositoryAccount
+from maneggio.infrastructure.accesso.password import ScryptHashPassword
+from maneggio.infrastructure.accesso.sessioni import SqlAlchemyRepositorySessioni
 from maneggio.infrastructure.config import get_settings
 from maneggio.infrastructure.db.engine import build_engine
 from maneggio.infrastructure.db.health_check import SqlAlchemyHealthCheck
@@ -70,3 +74,24 @@ def get_disdici_prenotazione(
     orologio: OrologioDipendenza, repository: Repository
 ) -> DisdiciPrenotazione:
     return DisdiciPrenotazione(orologio, repository)
+
+
+def get_accedi(
+    engine: Annotated[Engine, Depends(get_engine)], orologio: OrologioDipendenza
+) -> Accedi:
+    return Accedi(
+        orologio,
+        SqlAlchemyRepositoryAccount(engine),
+        SqlAlchemyRepositorySessioni(engine),
+        ScryptHashPassword(),
+    )
+
+
+def get_verifica_sessione(
+    engine: Annotated[Engine, Depends(get_engine)], orologio: OrologioDipendenza
+) -> VerificaSessione:
+    return VerificaSessione(orologio, SqlAlchemyRepositorySessioni(engine))
+
+
+def get_esci(engine: Annotated[Engine, Depends(get_engine)]) -> Esci:
+    return Esci(SqlAlchemyRepositorySessioni(engine))

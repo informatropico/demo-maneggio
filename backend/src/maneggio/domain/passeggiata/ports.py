@@ -5,6 +5,7 @@ from datetime import date, datetime
 from typing import Protocol
 
 from maneggio.domain.passeggiata.calendario import Passeggiata
+from maneggio.domain.passeggiata.personale import Account, Ruolo
 from maneggio.domain.passeggiata.prenotazione import Prenotazione, RichiestaPrenotazione
 
 
@@ -62,3 +63,33 @@ class InvioMessaggi(Protocol):
     def invia_conferma(self, prenotazione: Prenotazione, link: str) -> None: ...
 
     def invia_avviso_annullamento(self, prenotazione: Prenotazione) -> None: ...
+
+
+class HashPassword(Protocol):
+    def calcola(self, password: str) -> str: ...
+
+    def verifica(self, password: str, hash_password: str) -> bool: ...
+
+
+class NomeUtenteGiaUsatoError(Exception):
+    pass
+
+
+class RepositoryAccount(Protocol):
+    def trova_credenziali(self, nome_utente: str) -> tuple[Account, str] | None:
+        """L'account e l'hash della sua password."""
+        ...
+
+    def aggiungi(self, nome_utente: str, ruolo: Ruolo, hash_password: str) -> Account:
+        """Solleva NomeUtenteGiaUsatoError se il nome utente esiste già."""
+        ...
+
+
+class RepositorySessioni(Protocol):
+    def crea(self, impronta_token: str, account_id: int, scade_il: datetime) -> None: ...
+
+    def trova_account(self, impronta_token: str, adesso: datetime) -> Account | None:
+        """L'account della sessione, se esiste e non è scaduta."""
+        ...
+
+    def elimina(self, impronta_token: str) -> None: ...
