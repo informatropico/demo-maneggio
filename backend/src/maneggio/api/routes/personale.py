@@ -1,12 +1,26 @@
 """Area del personale: accesso con account per Gestore e Istruttori."""
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from maneggio.api.dependencies import get_accedi, get_esci, get_verifica_sessione
+from maneggio.api.dependencies import (
+    get_accedi,
+    get_annulla_passeggiata,
+    get_esci,
+    get_verifica_sessione,
+)
+from maneggio.api.routes.schemi import turno_da_percorso
 from maneggio.application.passeggiata.accedi import DURATA_SESSIONE, Accedi, Esci, VerificaSessione
+from maneggio.application.passeggiata.annulla_passeggiata import (
+    AnnullamentoRifiutatoError,
+    AnnullaPasseggiata,
+    MotivoAnnullamentoRifiutato,
+)
+from maneggio.domain.passeggiata.calendario import Passeggiata
 from maneggio.domain.passeggiata.personale import Account
 from maneggio.infrastructure.config import get_settings
 
@@ -77,3 +91,45 @@ def esci(
 @router.get("/io", response_model=AccountOut, responses={401: {}})
 def io(account: AccountCorrente) -> AccountOut:
     return AccountOut.da(account)
+
+
+def passeggiata_da_percorso(data: date, turno: str) -> Passeggiata:
+    turno_scelto = turno_da_percorso(turno)
+    if turno_scelto is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Turno inesistente")
+    return Passeggiata(data, turno_scelto)
+
+
+PasseggiataDalPercorso = Annotated[Passeggiata, Depends(passeggiata_da_percorso)]
+
+
+class AnnullamentoOut(BaseModel):
+    ospiti_avvisati: int
+
+
+class AnnullamentoRifiutatoOut(BaseModel):
+    motivo: str
+
+
+@router.post(
+    "/passeggiate/{data}/{turno}/annullamento",
+    response_model=AnnullamentoOut,
+    responses={401: {}, 403: {}, 409: {"model": AnnullamentoRifiutatoOut}},
+)
+def annulla_passeggiata(
+    passeggiata: PasseggiataDalPercorso,
+    account: AccountCorrente,
+    use_case: Annotated[AnnullaPasseggiata, Depends(get_annulla_passeggiata)],
+) -> AnnullamentoOut | JSONResponse:
+    try:
+        annullate = use_case.execute(account, passeggiata)
+    except AnnullamentoRifiutatoError as rifiuto:
+        if rifiuto.motivo is MotivoAnnullamentoRifiutato.NON_AUTORIZZATO:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "Solo il Gestore annulla una Passeggiata"
+            ) from rifiuto
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content=AnnullamentoRifiutatoOut(motivo=rifiuto.motivo.value).model_dump(),
+        )
+    return AnnullamentoOut(ospiti_avvisati=len(annullate))

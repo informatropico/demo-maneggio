@@ -8,6 +8,7 @@ from sqlalchemy import Engine
 
 from maneggio.application.health.get_health import GetHealth
 from maneggio.application.passeggiata.accedi import Accedi, Esci, VerificaSessione
+from maneggio.application.passeggiata.annulla_passeggiata import AnnullaPasseggiata
 from maneggio.application.passeggiata.consulta_calendario import ConsultaCalendario
 from maneggio.application.passeggiata.consulta_prenotazione import ConsultaPrenotazione
 from maneggio.application.passeggiata.disdici_prenotazione import DisdiciPrenotazione
@@ -95,3 +96,9 @@ def get_verifica_sessione(
 
 def get_esci(engine: Annotated[Engine, Depends(get_engine)]) -> Esci:
     return Esci(SqlAlchemyRepositorySessioni(engine))
+
+
+def get_annulla_passeggiata(
+    orologio: OrologioDipendenza, repository: Repository, messaggi: Messaggi
+) -> AnnullaPasseggiata:
+    return AnnullaPasseggiata(orologio, repository, messaggi)
