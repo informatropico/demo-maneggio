@@ -42,7 +42,7 @@ class PrenotazioneRifiutataError(Exception):
 class DatiPartecipante:
     nome: str
     cognome: str
-    data_nascita: date
+    data_nascita: date | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,7 +51,7 @@ class DatiOspite:
 
     nome: str
     cognome: str
-    data_nascita: date
+    data_nascita: date | None
     telefono: str
     email: str
 
@@ -138,7 +138,9 @@ def _errori_partecipanti(richiesta: RichiestaPrenotazione, oggi: date) -> list[E
                 )
                 if _vuoto(valore)
             )
-        if partecipante.data_nascita > oggi:
+        if partecipante.data_nascita is None:
+            errori.append(Errore(Motivo.DATO_MANCANTE, f"{radice}.data_nascita"))
+        elif partecipante.data_nascita > oggi:
             errori.append(Errore(Motivo.DATA_NASCITA_FUTURA, f"{radice}.data_nascita"))
     return errori
 

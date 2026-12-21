@@ -21,11 +21,6 @@ def repo(engine: Engine) -> SqlAlchemyRepositoryPrenotazioni:
 
 
 @pytest.fixture
-def messaggi() -> InvioMessaggiFinto:
-    return InvioMessaggiFinto()
-
-
-@pytest.fixture
 def prenota(
     repo: SqlAlchemyRepositoryPrenotazioni, messaggi: InvioMessaggiFinto
 ) -> PrenotaPasseggiata:

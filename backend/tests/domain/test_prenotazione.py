@@ -163,3 +163,15 @@ def test_dati_dell_ospite_obbligatori(ospite: DatiOspite, campo: str) -> None:
     errori = valida_richiesta(richiesta(ospite=ospite), adesso=ADESSO, annullata=False)
 
     assert [(e.motivo, e.campo) for e in errori] == [(Motivo.DATO_MANCANTE, f"ospite.{campo}")]
+
+
+def test_data_di_nascita_mancante_r7() -> None:
+    errori = valida_richiesta(
+        richiesta(altri_partecipanti=(replace(MARCO, data_nascita=None),)),
+        adesso=ADESSO,
+        annullata=False,
+    )
+
+    assert [(e.motivo, e.campo) for e in errori] == [
+        (Motivo.DATO_MANCANTE, "partecipanti.1.data_nascita")
+    ]

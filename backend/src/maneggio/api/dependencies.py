@@ -1,13 +1,21 @@
 """Composition root: cablaggio tra casi d'uso e adapter di infrastruttura."""
 
 from functools import lru_cache
+from typing import Annotated
 
+from fastapi import Depends
 from sqlalchemy import Engine
 
 from maneggio.application.health.get_health import GetHealth
+from maneggio.application.passeggiata.consulta_calendario import ConsultaCalendario
+from maneggio.application.passeggiata.prenota_passeggiata import PrenotaPasseggiata
+from maneggio.domain.passeggiata.ports import InvioMessaggi, Orologio, RepositoryPrenotazioni
 from maneggio.infrastructure.config import get_settings
 from maneggio.infrastructure.db.engine import build_engine
 from maneggio.infrastructure.db.health_check import SqlAlchemyHealthCheck
+from maneggio.infrastructure.db.passeggiata_repository import SqlAlchemyRepositoryPrenotazioni
+from maneggio.infrastructure.messaggi.log import InvioMessaggiNelLog
+from maneggio.infrastructure.orologio import OrologioDiSistema
 
 
 @lru_cache
@@ -17,3 +25,34 @@ def get_engine() -> Engine:
 
 def get_health_use_case() -> GetHealth:
     return GetHealth(SqlAlchemyHealthCheck(get_engine()))
+
+
+def get_orologio() -> Orologio:
+    return OrologioDiSistema()
+
+
+def get_invio_messaggi() -> InvioMessaggi:
+    return InvioMessaggiNelLog(get_settings().url_frontend)
+
+
+def get_repository_prenotazioni(
+    engine: Annotated[Engine, Depends(get_engine)],
+) -> RepositoryPrenotazioni:
+    return SqlAlchemyRepositoryPrenotazioni(engine)
+
+
+Repository = Annotated[RepositoryPrenotazioni, Depends(get_repository_prenotazioni)]
+OrologioDipendenza = Annotated[Orologio, Depends(get_orologio)]
+Messaggi = Annotated[InvioMessaggi, Depends(get_invio_messaggi)]
+
+
+def get_consulta_calendario(
+    orologio: OrologioDipendenza, repository: Repository
+) -> ConsultaCalendario:
+    return ConsultaCalendario(orologio, repository)
+
+
+def get_prenota_passeggiata(
+    orologio: OrologioDipendenza, repository: Repository, messaggi: Messaggi
+) -> PrenotaPasseggiata:
+    return PrenotaPasseggiata(orologio, repository, messaggi)

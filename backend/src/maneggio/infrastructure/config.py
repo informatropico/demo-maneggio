@@ -15,6 +15,8 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./maneggio.db"
     cors_origins: list[str] = ["http://localhost:5173"]
+    # Indirizzo pubblico del frontend: serve per comporre il link personale nelle email.
+    url_frontend: str = "http://localhost:5173/#"
 
 
 @lru_cache
