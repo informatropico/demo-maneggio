@@ -1,49 +1,36 @@
 import { useEffect, useState } from "react";
-import { fetchHealth, type HealthResponse } from "./api/health.ts";
+import { leggiRotta, type Rotta } from "./logic/navigazione.ts";
+import { Calendario } from "./pages/Calendario.tsx";
+import { LinkPersonale } from "./pages/LinkPersonale.tsx";
+import { Prenota } from "./pages/Prenota.tsx";
 
-type State =
-  | { kind: "loading" }
-  | { kind: "loaded"; health: HealthResponse }
-  | { kind: "unreachable"; error: string };
-
-export function App() {
-  const [state, setState] = useState<State>({ kind: "loading" });
-
+function useRotta(): Rotta {
+  const [rotta, setRotta] = useState(() => leggiRotta(window.location.hash));
   useEffect(() => {
-    const controller = new AbortController();
-    fetchHealth(controller.signal)
-      .then((health) => setState({ kind: "loaded", health }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setState({ kind: "unreachable", error: String(error) });
-      });
-    return () => controller.abort();
+    const aggiorna = () => {
+      setRotta(leggiRotta(window.location.hash));
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", aggiorna);
+    return () => window.removeEventListener("hashchange", aggiorna);
   }, []);
-
-  return (
-    <main>
-      <h1>Maneggio</h1>
-      <p>Stato del sistema</p>
-      <StatusLine label="API" ok={state.kind === "loaded"} pending={state.kind === "loading"} />
-      <StatusLine
-        label="Database"
-        ok={state.kind === "loaded" && state.health.database === "ok"}
-        pending={state.kind === "loading"}
-      />
-      {state.kind === "unreachable" && (
-        <p className="error">Backend non raggiungibile: {state.error}</p>
-      )}
-    </main>
-  );
+  return rotta;
 }
 
-function StatusLine({ label, ok, pending }: { label: string; ok: boolean; pending: boolean }) {
-  const text = pending ? "verifica…" : ok ? "connesso" : "non connesso";
-  const tone = pending ? "pending" : ok ? "ok" : "ko";
+export function App() {
+  const rotta = useRotta();
   return (
-    <p className="status">
-      <span className={`dot ${tone}`} aria-hidden="true" />
-      {label}: <strong>{text}</strong>
-    </p>
+    <>
+      <header className="barra">
+        <a href="#/">Passeggiate a cavallo</a>
+      </header>
+      <main>
+        {rotta.pagina === "calendario" && <Calendario />}
+        {rotta.pagina === "prenota" && (
+          <Prenota key={`${rotta.data}-${rotta.turno}`} data={rotta.data} turno={rotta.turno} />
+        )}
+        {rotta.pagina === "link" && <LinkPersonale key={rotta.link} link={rotta.link} />}
+      </main>
+    </>
   );
 }

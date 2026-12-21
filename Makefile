@@ -16,7 +16,7 @@ help: ## Mostra i comandi disponibili
 	@echo "dev-frontend   Avvia Vite su http://localhost:5173"
 	@echo "migrate        Applica le migrazioni Alembic"
 	@echo "format         Formatta backend (ruff) e frontend (biome)"
-	@echo "test           Esegue i test pytest"
+	@echo "test           Esegue i test pytest e bun test"
 	@echo "check          Lint, format-check, type-check e test (obbligatorio)"
 
 install:
@@ -39,6 +39,7 @@ format:
 
 test:
 	$(UV) run pytest
+	$(BUN_RUN) test
 
 check: check-backend check-frontend
 
@@ -51,3 +52,4 @@ check-backend:
 check-frontend:
 	$(BUN_RUN) lint
 	$(BUN_RUN) typecheck
+	$(BUN_RUN) test
