@@ -12,6 +12,7 @@ from maneggio.application.passeggiata.annulla_passeggiata import AnnullaPasseggi
 from maneggio.application.passeggiata.consulta_calendario import ConsultaCalendario
 from maneggio.application.passeggiata.consulta_prenotazione import ConsultaPrenotazione
 from maneggio.application.passeggiata.disdici_prenotazione import DisdiciPrenotazione
+from maneggio.application.passeggiata.elenco_partecipanti import ElencoPartecipanti
 from maneggio.application.passeggiata.prenota_passeggiata import PrenotaPasseggiata
 from maneggio.domain.passeggiata.ports import InvioMessaggi, Orologio, RepositoryPrenotazioni
 from maneggio.infrastructure.accesso.account import SqlAlchemyRepositoryAccount
@@ -102,3 +103,7 @@ def get_annulla_passeggiata(
     orologio: OrologioDipendenza, repository: Repository, messaggi: Messaggi
 ) -> AnnullaPasseggiata:
     return AnnullaPasseggiata(orologio, repository, messaggi)
+
+
+def get_elenco_partecipanti(repository: Repository) -> ElencoPartecipanti:
+    return ElencoPartecipanti(repository)

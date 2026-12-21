@@ -10,16 +10,18 @@ from pydantic import BaseModel
 from maneggio.api.dependencies import (
     get_accedi,
     get_annulla_passeggiata,
+    get_elenco_partecipanti,
     get_esci,
     get_verifica_sessione,
 )
-from maneggio.api.routes.schemi import turno_da_percorso
+from maneggio.api.routes.schemi import PartecipanteOut, PasseggiataRef, turno_da_percorso
 from maneggio.application.passeggiata.accedi import DURATA_SESSIONE, Accedi, Esci, VerificaSessione
 from maneggio.application.passeggiata.annulla_passeggiata import (
     AnnullamentoRifiutatoError,
     AnnullaPasseggiata,
     MotivoAnnullamentoRifiutato,
 )
+from maneggio.application.passeggiata.elenco_partecipanti import ElencoPartecipanti
 from maneggio.domain.passeggiata.calendario import Passeggiata
 from maneggio.domain.passeggiata.personale import Account
 from maneggio.infrastructure.config import get_settings
@@ -133,3 +135,45 @@ def annulla_passeggiata(
             content=AnnullamentoRifiutatoOut(motivo=rifiuto.motivo.value).model_dump(),
         )
     return AnnullamentoOut(ospiti_avvisati=len(annullate))
+
+
+class PrenotazioneDelPersonaleOut(BaseModel):
+    id: int
+    telefono: str
+    email: str
+    partecipanti: list[PartecipanteOut]
+
+
+class ElencoOut(BaseModel):
+    passeggiata: PasseggiataRef
+    annullata: bool
+    posti_liberi: int
+    prenotazioni: list[PrenotazioneDelPersonaleOut]
+
+
+@router.get(
+    "/passeggiate/{data}/{turno}/partecipanti", response_model=ElencoOut, responses={401: {}}
+)
+def elenco_partecipanti(
+    passeggiata: PasseggiataDalPercorso,
+    account: AccountCorrente,
+    use_case: Annotated[ElencoPartecipanti, Depends(get_elenco_partecipanti)],
+) -> ElencoOut:
+    elenco = use_case.execute(account, passeggiata)
+    return ElencoOut(
+        passeggiata=PasseggiataRef.da(elenco.passeggiata),
+        annullata=elenco.annullata,
+        posti_liberi=elenco.posti_liberi,
+        prenotazioni=[
+            PrenotazioneDelPersonaleOut(
+                id=p.id,
+                telefono=p.telefono,
+                email=p.email,
+                partecipanti=[
+                    PartecipanteOut(nome=x.nome, cognome=x.cognome, data_nascita=x.data_nascita)
+                    for x in p.partecipanti
+                ],
+            )
+            for p in elenco.prenotazioni
+        ],
+    )
