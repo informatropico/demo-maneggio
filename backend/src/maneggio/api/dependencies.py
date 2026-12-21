@@ -8,6 +8,8 @@ from sqlalchemy import Engine
 
 from maneggio.application.health.get_health import GetHealth
 from maneggio.application.passeggiata.consulta_calendario import ConsultaCalendario
+from maneggio.application.passeggiata.consulta_prenotazione import ConsultaPrenotazione
+from maneggio.application.passeggiata.disdici_prenotazione import DisdiciPrenotazione
 from maneggio.application.passeggiata.prenota_passeggiata import PrenotaPasseggiata
 from maneggio.domain.passeggiata.ports import InvioMessaggi, Orologio, RepositoryPrenotazioni
 from maneggio.infrastructure.config import get_settings
@@ -56,3 +58,15 @@ def get_prenota_passeggiata(
     orologio: OrologioDipendenza, repository: Repository, messaggi: Messaggi
 ) -> PrenotaPasseggiata:
     return PrenotaPasseggiata(orologio, repository, messaggi)
+
+
+def get_consulta_prenotazione(
+    orologio: OrologioDipendenza, repository: Repository
+) -> ConsultaPrenotazione:
+    return ConsultaPrenotazione(orologio, repository)
+
+
+def get_disdici_prenotazione(
+    orologio: OrologioDipendenza, repository: Repository
+) -> DisdiciPrenotazione:
+    return DisdiciPrenotazione(orologio, repository)
