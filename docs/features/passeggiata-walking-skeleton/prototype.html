@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTIPO · Prenotazione di una Passeggiata (Slice 1)</title>
+<style>
+  :root {
+    --accent: #2f6f4f; --accent-soft: #e6f1eb; --ink: #1d2320; --muted: #6b746f;
+    --line: #dfe4e1; --bg: #f6f7f6; --err: #b3261e; --err-soft: #fbeae9; --warn-soft: #fff6dd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { padding: 20px 28px 12px; border-bottom: 1px solid var(--line); background: #fff; }
+  header h1 { margin: 0 0 4px; font-size: 20px; }
+  header p { margin: 4px 0; color: var(--muted); max-width: 980px; }
+  .badge-proto { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; background: var(--ink); color: #fff; padding: 2px 8px; border-radius: 4px; margin-right: 8px; vertical-align: 2px; }
+  .layout { display: grid; grid-template-columns: 400px 1fr; gap: 28px; padding: 24px 28px; align-items: start; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+  /* Telefono simulato */
+  .phone { background: #fff; border: 1px solid var(--line); border-radius: 22px; min-height: 680px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.06); }
+  .phone-bar { background: var(--accent); color: #fff; padding: 14px 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .phone-bar small { font-weight: 400; opacity: .85; }
+  .screen { padding: 16px; }
+  .screen h2 { font-size: 17px; margin: 0 0 4px; }
+  .screen .sub { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
+  .weekend { margin-bottom: 14px; }
+  .weekend h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 6px; }
+  .pass { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font: inherit; cursor: pointer; }
+  .pass:hover:not([disabled]) { border-color: var(--accent); }
+  .pass[disabled] { cursor: default; background: #fafafa; color: var(--muted); }
+  .pass .when { font-weight: 600; }
+  .pass .seats { font-size: 13px; }
+  .seats-bar { display: flex; gap: 2px; margin-top: 4px; }
+  .seats-bar i { width: 9px; height: 9px; border-radius: 2px; background: var(--accent); display: block; }
+  .seats-bar i.off { background: var(--line); }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; text-transform: uppercase; letter-spacing: .04em; }
+  .tag.annullata { background: var(--err-soft); color: var(--err); }
+  .tag.iniziata, .tag.completa { background: #eee; color: var(--muted); }
+  .tag.u10 { background: var(--warn-soft); color: #7a5a00; text-transform: none; letter-spacing: 0; }
+
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 3px; }
+  input[type=text], input[type=email], input[type=tel], input[type=date] { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  input.bad { border-color: var(--err); background: var(--err-soft); }
+  .field-err { color: var(--err); font-size: 12px; margin-top: 2px; }
+  fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px 12px; margin: 12px 0; }
+  legend { font-weight: 700; font-size: 13px; padding: 0 4px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn { display: inline-block; border: 1px solid var(--accent); background: var(--accent); color: #fff; padding: 9px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn.ghost { background: #fff; color: var(--accent); }
+  .btn.danger { background: #fff; color: var(--err); border-color: var(--err); }
+  .btn.small { padding: 5px 10px; font-size: 13px; }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-decoration: underline; }
+  .alert { border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 14px; }
+  .alert.err { background: var(--err-soft); color: var(--err); }
+  .alert.ok { background: var(--accent-soft); color: var(--accent); }
+  .alert.info { background: var(--warn-soft); color: #6b5000; }
+  .alert ul { margin: 6px 0 0; padding-left: 18px; }
+  .note { font-size: 12px; color: var(--muted); }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 2px 10px; font-size: 14px; margin: 8px 0; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+  code.link { word-break: break-all; font-size: 12px; background: var(--bg); padding: 4px 6px; border-radius: 4px; display: block; }
+
+  /* Pannelli di controllo */
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+  .panel h2 { font-size: 15px; margin: 0 0 10px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .tabs button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .tabs button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .steps { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .steps .btn { text-align: left; }
+  .steps .done { opacity: .5; }
+  .freeplay { display: flex; flex-wrap: wrap; gap: 6px; }
+  .state-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1200px) { .state-grid { grid-template-columns: 1fr; } }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  tr.changed td { background: var(--warn-soft); }
+  .lastchange { font-size: 13px; background: var(--warn-soft); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="badge-proto">PROTOTIPO · DA BUTTARE</span>Prenotazione di una Passeggiata: Slice 1 (PASS-S1.1–S1.4)</h1>
+  <p><strong>Domanda a cui risponde:</strong> il flusso dell'Ospite (calendario dei weekend con i posti liberi su 8, inserimento dei Partecipanti, errori, conferma e Disdetta dal link personale) è chiaro e rispetta le regole della spec?</p>
+  <p>Tutto resta in memoria: ricaricando la pagina si riparte. Nessun dato viene inviato. Orologio simulato: oggi è <strong>lunedì 21 dicembre 2026</strong>, come negli esempi della spec.</p>
+</header>
+
+<div class="layout">
+  <div>
+    <div class="phone">
+      <div class="phone-bar"><span>Passeggiate a cavallo</span><small id="clock"></small></div>
+      <div class="screen" id="screen"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Percorsi guidati</h2>
+      <div class="tabs" id="tabs"></div>
+      <div id="scenario"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Azioni libere</h2>
+      <div class="freeplay" id="freeplay"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Stato attuale</h2>
+      <div id="lastchange"></div>
+      <div class="state-grid">
+        <div><h3 style="font-size:13px;margin:0 0 6px">Passeggiate con Prenotazioni o annullate</h3><div id="st-pass"></div></div>
+        <div><h3 style="font-size:13px;margin:0 0 6px">Prenotazioni</h3><div id="st-pren"></div></div>
+      </div>
+      <h3 style="font-size:13px;margin:14px 0 6px">Email inviate (simulate)</h3>
+      <div id="st-msg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   MODULO DI DOMINIO (puro: nessun DOM). Termini di docs/GLOSSARY.md.
+   ===================================================================== */
+const Dominio = (() => {
+  const CAPIENZA = 8;
+  const FINESTRA_GIORNI = 56;
+  const TURNI = [
+    { id: "09", etichetta: "9:00–10:30", ora: 9 },
+    { id: "11", etichetta: "11:00–12:30", ora: 11 },
+  ];
+
+  const pad = (n) => String(n).padStart(2, "0");
+  const chiaveData = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const daChiave = (k) => { const [y, m, g] = k.split("-").map(Number); return new Date(y, m - 1, g); };
+  const inizioGiorno = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const aggiungiGiorni = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+  // Una Passeggiata è identificata da data + Turno, es. "2027-01-09|09".
+  const idPasseggiata = (data, turnoId) => `${chiaveData(data)}|${turnoId}`;
+  function leggiId(id) {
+    const [k, t] = id.split("|");
+    const data = daChiave(k);
+    const turno = TURNI.find((x) => x.id === t);
+    return { data, turno, inizio: new Date(data.getFullYear(), data.getMonth(), data.getDate(), turno.ora) };
+  }
+
+  // R1, R2: ogni sabato e domenica, 2 Turni, da oggi a oggi + 56 giorni.
+  function calendario(ora) {
+    const oggi = inizioGiorno(ora);
+    const fine = aggiungiGiorni(oggi, FINESTRA_GIORNI);
+    const out = [];
+    for (let d = oggi; d <= fine; d = aggiungiGiorni(d, 1)) {
+      const g = d.getDay();
+      if (g === 6 || g === 0) for (const t of TURNI) out.push(idPasseggiata(d, t.id));
+    }
+    return out;
+  }
+
+  const partecipantiOccupati = (stato, pid) =>
+    stato.prenotazioni.filter((p) => p.passeggiata === pid && p.stato === "confermata")
+      .reduce((n, p) => n + p.partecipanti.length, 0);
+
+  const postiLiberi = (stato, pid) => CAPIENZA - partecipantiOccupati(stato, pid);
+
+  // Stato della Passeggiata per l'Ospite.
+  function statoPasseggiata(stato, pid) {
+    const { inizio, data } = leggiId(pid);
+    const ora = new Date(stato.ora);
+    if (stato.annullate.includes(pid)) return "annullata";
+    if (ora >= inizio) return "iniziata";
+    if (data > aggiungiGiorni(inizioGiorno(ora), FINESTRA_GIORNI)) return "fuori finestra";
+    if (postiLiberi(stato, pid) <= 0) return "completa";
+    return "prenotabile";
+  }
+
+  function eta(nascita, alGiorno) {
+    const n = daChiave(nascita);
+    let anni = alGiorno.getFullYear() - n.getFullYear();
+    const prima = alGiorno.getMonth() < n.getMonth() ||
+      (alGiorno.getMonth() === n.getMonth() && alGiorno.getDate() < n.getDate());
+    return prima ? anni - 1 : anni;
+  }
+
+  // Bambino sotto i 10 anni il giorno della Passeggiata: solo informativo nella Slice 1
+  // (l'Istruttore decide l'accompagnatore il giorno stesso; evidenziazione: PASS-S2.8).
+  const sottoI10 = (nascita, pid) => !!nascita && eta(nascita, leggiId(pid).data) < 10;
+
+  const vuoto = (s) => !s || !String(s).trim();
+  const emailValida = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s || "");
+
+  // R5–R15: ritorna la lista degli errori (vuota = Prenotazione valida).
+  function validaPrenotazione(stato, pid, bozza) {
+    const errori = [];
+    const ora = new Date(stato.ora);
+    const sp = statoPasseggiata(stato, pid);
+    if (sp === "annullata") errori.push({ campo: "passeggiata", testo: "La Passeggiata è stata annullata dal Gestore: scegline un'altra." });
+    if (sp === "iniziata") errori.push({ campo: "passeggiata", testo: "La Passeggiata è già iniziata: non si può più prenotare." });
+    if (sp === "fuori finestra") errori.push({ campo: "passeggiata", testo: "Si prenota al massimo 8 settimane in anticipo." });
+
+    if (vuoto(bozza.telefono)) errori.push({ campo: "telefono", testo: "Inserisci il telefono dell'Ospite." });
+    if (vuoto(bozza.email)) errori.push({ campo: "email", testo: "Inserisci l'email dell'Ospite: serve per la conferma." });
+    else if (!emailValida(bozza.email)) errori.push({ campo: "email", testo: "L'email non sembra valida." });
+
+    const n = bozza.partecipanti.length;
+    if (n < 1) errori.push({ campo: "partecipanti", testo: "Serve almeno un Partecipante." });
+    if (n > CAPIENZA) errori.push({ campo: "partecipanti", testo: `Una Prenotazione ha al massimo ${CAPIENZA} Partecipanti.` });
+
+    bozza.partecipanti.forEach((p, i) => {
+      const chi = i === 0 ? "dell'Ospite" : `del Partecipante ${i + 1}`;
+      if (vuoto(p.nome)) errori.push({ campo: `p${i}.nome`, testo: `Manca il nome ${chi}.` });
+      if (vuoto(p.cognome)) errori.push({ campo: `p${i}.cognome`, testo: `Manca il cognome ${chi}.` });
+      if (vuoto(p.nascita)) errori.push({ campo: `p${i}.nascita`, testo: `Manca la data di nascita ${chi}.` });
+      else if (daChiave(p.nascita) > inizioGiorno(ora)) errori.push({ campo: `p${i}.nascita`, testo: `La data di nascita ${chi} è nel futuro.` });
+    });
+
+    if (!bozza.informativa) errori.push({ campo: "informativa", testo: "Per prenotare devi accettare l'informativa sui dati personali." });
+
+    // R15: capienza, solo se il resto è valido e la Passeggiata è prenotabile.
+    if (sp !== "annullata" && sp !== "iniziata" && sp !== "fuori finestra" && n >= 1 && n <= CAPIENZA) {
+      const liberi = postiLiberi(stato, pid);
+      if (n > liberi) errori.push({ campo: "posti", testo: `I posti non bastano: ne restano ${liberi}, la Prenotazione ha ${n} Partecipanti. Non viene occupato nessun posto.` });
+    }
+    return errori;
+  }
+
+  const nuovoLink = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
+  // R14, R17, R18: Prenotazione confermata subito + email di conferma.
+  function prenota(stato, pid, bozza) {
+    const errori = validaPrenotazione(stato, pid, bozza);
+    if (errori.length) return { stato, esito: { ok: false, errori } };
+    const prenotazione = {
+      id: stato.prossimoId,
+      link: nuovoLink(),
+      passeggiata: pid,
+      ospite: { telefono: bozza.telefono.trim(), email: bozza.email.trim() },
+      partecipanti: bozza.partecipanti.map((p) => ({ nome: p.nome.trim(), cognome: p.cognome.trim(), nascita: p.nascita })),
+      stato: "confermata",
+    };
+    const msg = { a: prenotazione.ospite.email, oggetto: `Conferma Prenotazione: ${descrivi(pid)}`, testo: `${prenotazione.partecipanti.length} Partecipanti. Link personale: …/prenotazione/${prenotazione.link}` };
+    return {
+      stato: { ...stato, prossimoId: stato.prossimoId + 1, prenotazioni: [...stato.prenotazioni, prenotazione], messaggi: [...stato.messaggi, msg] },
+      esito: { ok: true, prenotazione },
+    };
+  }
+
+  // R21–R23: Disdetta di tutta la Prenotazione, fino all'inizio della Passeggiata.
+  function disdici(stato, link) {
+    const p = stato.prenotazioni.find((x) => x.link === link);
+    if (!p) return { stato, esito: { ok: false, testo: "Link personale non valido: nessuna Prenotazione." } };
+    if (p.stato === "disdetta") return { stato, esito: { ok: false, testo: "La Prenotazione è già disdetta." } };
+    if (p.stato === "annullata") return { stato, esito: { ok: false, testo: "La Passeggiata è stata annullata dal Gestore: non c'è niente da disdire." } };
+    if (new Date(stato.ora) >= leggiId(p.passeggiata).inizio) return { stato, esito: { ok: false, testo: "La Passeggiata è già iniziata: la Disdetta non è più possibile." } };
+    return {
+      stato: { ...stato, prenotazioni: stato.prenotazioni.map((x) => (x.link === link ? { ...x, stato: "disdetta" } : x)) },
+      esito: { ok: true, testo: `Prenotazione disdetta: ${p.partecipanti.length} posti tornano liberi.` },
+    };
+  }
+
+  // R25, R26 (azione del Gestore, qui solo simulata): Annullamento + avviso agli Ospiti.
+  function annulla(stato, pid) {
+    if (stato.annullate.includes(pid)) return { stato, esito: { ok: false, testo: "La Passeggiata è già annullata." } };
+    if (new Date(stato.ora) >= leggiId(pid).inizio) return { stato, esito: { ok: false, testo: "La Passeggiata è già iniziata: non si può annullare." } };
+    const coinvolte = stato.prenotazioni.filter((p) => p.passeggiata === pid && p.stato === "confermata");
+    const avvisi = coinvolte.map((p) => ({ a: p.ospite.email, oggetto: `Annullamento: ${descrivi(pid)}`, testo: "Il Gestore ha annullato la Passeggiata." }));
+    return {
+      stato: {
+        ...stato,
+        annullate: [...stato.annullate, pid],
+        prenotazioni: stato.prenotazioni.map((p) => (p.passeggiata === pid && p.stato === "confermata" ? { ...p, stato: "annullata" } : p)),
+        messaggi: [...stato.messaggi, ...avvisi],
+      },
+      esito: { ok: true, testo: `Passeggiata annullata, ${avvisi.length} Ospiti avvisati.` },
+    };
+  }
+
+  const fmtGiorno = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  function descrivi(pid) { const { data, turno } = leggiId(pid); return `${fmtGiorno.format(data)}, Turno ${turno.etichetta}`; }
+
+  return { CAPIENZA, TURNI, calendario, postiLiberi, statoPasseggiata, sottoI10, eta, validaPrenotazione, prenota, disdici, annulla, descrivi, leggiId, idPasseggiata, chiaveData };
+})();
+
+/* =====================================================================
+   DATI DI PARTENZA (dagli esempi della spec)
+   ===================================================================== */
+function statoIniziale() {
+  const p = (pass, email, tel, persone) => ({ passeggiata: pass, ospite: { email, telefono: tel }, partecipanti: persone.map(([nome, cognome, nascita]) => ({ nome, cognome, nascita })) });
+  const semi = [
+    // Sabato 9 gennaio, 9:00: 3 occupati → 5 posti liberi (esempio D1)
+    p("2027-01-09|09", "giulia.neri@example.com", "347 1111111", [["Giulia", "Neri", "1990-02-14"], ["Luca", "Neri", "1988-09-01"], ["Anna", "Neri", "2015-06-30"]]),
+    // Domenica 10 gennaio, 9:00: Prenotazioni da 3 e da 2 → 3 posti liberi (esempio A2)
+    p("2027-01-10|09", "paolo.verdi@example.com", "348 2222222", [["Paolo", "Verdi", "1979-11-03"], ["Elena", "Verdi", "1981-04-22"], ["Tommaso", "Verdi", "2018-01-15"]]),
+    p("2027-01-10|09", "sara.russo@example.com", "349 3333333", [["Sara", "Russo", "1995-07-19"], ["Marta", "Russo", "1997-12-05"]]),
+    // Domenica 10 gennaio, 11:00: una Prenotazione (per il percorso "annullamento mentre compili")
+    p("2027-01-10|11", "paolo.verdi@example.com", "348 2222222", [["Paolo", "Verdi", "1979-11-03"]]),
+    // Sabato 16 gennaio, 9:00: 6 occupati → 2 posti liberi (esempio D2)
+    p("2027-01-16|09", "marco.gallo@example.com", "340 4444444", [["Marco", "Gallo", "1985-03-03"], ["Irene", "Gallo", "1986-05-05"], ["Pietro", "Gallo", "2012-08-08"], ["Bianca", "Gallo", "2014-10-10"], ["Carlo", "Gallo", "1955-01-01"], ["Rita", "Gallo", "1957-02-02"]]),
+  ];
+  return {
+    ora: new Date(2026, 11, 21, 10, 0).toISOString(),
+    annullate: ["2027-01-09|11"], // esempio A5 / B1
+    prenotazioni: semi.map((s, i) => ({ ...s, id: i + 1, link: `esempio${i + 1}`, stato: "confermata" })),
+    messaggi: [],
+    prossimoId: semi.length + 1,
+  };
+}
+
+/* =====================================================================
+   PAGINA (guscio da buttare)
+   ===================================================================== */
+const ui = { schermata: "calendario", pid: null, bozza: null, errori: [], ultima: null, link: null, avviso: null };
+let stato = statoIniziale();
+let ultimoCambio = "Stato iniziale: Prenotazioni d'esempio dalla spec, Passeggiata di sabato 9 gennaio alle 11:00 già annullata.";
+let evidenzia = new Set();
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fmtBreve = new Intl.DateTimeFormat("it-IT", { weekday: "short", day: "numeric", month: "short" });
+const fmtOra = new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const fmtNascita = (k) => (k ? k.split("-").reverse().join("/") : "");
+
+function bozzaVuota() { return { telefono: "", email: "", informativa: false, partecipanti: [{ nome: "", cognome: "", nascita: "" }] }; }
+
+function applica(risultato, descrizione) {
+  const prima = new Set(stato.prenotazioni.map((p) => `${p.id}:${p.stato}`));
+  stato = risultato.stato;
+  evidenzia = new Set(stato.prenotazioni.filter((p) => !prima.has(`${p.id}:${p.stato}`)).map((p) => p.id));
+  ultimoCambio = descrizione;
+  return risultato.esito;
+}
+
+/* ---------- Schermate dell'Ospite ---------- */
+function render() {
+  $("clock").textContent = fmtOra.format(new Date(stato.ora));
+  const s = $("screen");
+  if (ui.schermata === "calendario") s.innerHTML = schermataCalendario();
+  if (ui.schermata === "modulo") { s.innerHTML = schermataModulo(); collegaModulo(); }
+  if (ui.schermata === "conferma") s.innerHTML = schermataConferma();
+  if (ui.schermata === "link") s.innerHTML = schermataLink();
+  renderStato();
+}
+
+function schermataCalendario() {
+  const ids = Dominio.calendario(new Date(stato.ora));
+  const perWeekend = [];
+  for (const id of ids) {
+    const { data } = Dominio.leggiId(id);
+    const sab = data.getDay() === 6 ? data : new Date(data.getFullYear(), data.getMonth(), data.getDate() - 1);
+    const k = Dominio.chiaveData(sab);
+    let w = perWeekend.find((x) => x.k === k);
+    if (!w) perWeekend.push((w = { k, sab, ids: [] }));
+    w.ids.push(id);
+  }
+  let html = `<h2>Scegli la Passeggiata</h2><p class="sub">Ogni sabato e domenica, 2 Turni. Al massimo 8 Partecipanti per Passeggiata. Si prenota fino a 8 settimane in anticipo.</p>`;
+  if (ui.avviso) html += `<div class="alert ${ui.avviso.tipo}">${esc(ui.avviso.testo)}</div>`;
+  for (const w of perWeekend) {
+    const dom = new Date(w.sab.getFullYear(), w.sab.getMonth(), w.sab.getDate() + 1);
+    html += `<div class="weekend"><h3>Weekend ${fmtBreve.format(w.sab)} – ${fmtBreve.format(dom)}</h3>`;
+    for (const id of w.ids) {
+      const { data, turno } = Dominio.leggiId(id);
+      const sp = Dominio.statoPasseggiata(stato, id);
+      const liberi = Dominio.postiLiberi(stato, id);
+      const prenotabile = sp === "prenotabile";
+      let destra;
+      if (sp === "annullata") destra = `<span class="tag annullata">annullata</span>`;
+      else if (sp === "iniziata") destra = `<span class="tag iniziata">già iniziata</span>`;
+      else if (sp === "completa") destra = `<span class="tag completa">completa</span>`;
+      else {
+        const barra = Array.from({ length: Dominio.CAPIENZA }, (_, i) => `<i class="${i < liberi ? "" : "off"}"></i>`).join("");
+        destra = `<span class="seats">${liberi} posti liberi su ${Dominio.CAPIENZA}<span class="seats-bar">${barra}</span></span>`;
+      }
+      html += `<button class="pass" ${prenotabile ? "" : "disabled"} data-pid="${id}"><span><span class="when">${esc(fmtBreve.format(data))}</span><br><span class="note">Turno ${turno.etichetta}</span></span>${destra}</button>`;
+    }
+    html += `</div>`;
+  }
+  queueMicrotask(() => document.querySelectorAll(".pass[data-pid]").forEach((b) => b.addEventListener("click", () => apriModulo(b.dataset.pid))));
+  return html;
+}
+
+function apriModulo(pid) {
+  ui.pid = pid; ui.bozza = bozzaVuota(); ui.errori = []; ui.avviso = null; ui.schermata = "modulo";
+  render();
+}
+
+function erroriDi(campo) { return ui.errori.filter((e) => e.campo === campo); }
+function campo(id, etichetta, tipo, valore, attr = "") {
+  const err = erroriDi(id);
+  return `<label for="f-${id}">${etichetta}</label><input id="f-${id}" data-campo="${id}" type="${tipo}" value="${esc(valore)}" class="${err.length ? "bad" : ""}" ${attr}>${err.map((e) => `<div class="field-err">${esc(e.testo)}</div>`).join("")}`;
+}
+
+function schermataModulo() {
+  const b = ui.bozza, pid = ui.pid;
+  const liberi = Dominio.postiLiberi(stato, pid);
+  let html = `<button class="linkbtn" id="indietro">← Torna al calendario</button>
+    <h2 style="margin-top:8px">Prenotazione</h2>
+    <p class="sub">${esc(Dominio.descrivi(pid))} · <strong>${liberi} posti liberi</strong></p>`;
+  if (ui.errori.length) {
+    html += `<div class="alert err"><strong>La Prenotazione non è stata inviata.</strong><ul>${ui.errori.map((e) => `<li>${esc(e.testo)}</li>`).join("")}</ul></div>`;
+  }
+  html += `<fieldset><legend>Ospite (chi prenota, partecipa sempre)</legend>
+    <div class="row2"><div>${campo("p0.nome", "Nome", "text", b.partecipanti[0].nome)}</div><div>${campo("p0.cognome", "Cognome", "text", b.partecipanti[0].cognome)}</div></div>
+    ${campo("p0.nascita", "Data di nascita", "date", b.partecipanti[0].nascita)}
+    <div id="u10-0">${badgeU10(0)}</div>
+    ${campo("telefono", "Telefono", "tel", b.telefono)}
+    ${campo("email", "Email (riceverai qui la conferma e il link personale)", "email", b.email)}
+  </fieldset>`;
+  b.partecipanti.slice(1).forEach((p, j) => {
+    const i = j + 1;
+    html += `<fieldset><legend>Partecipante ${i + 1} <button class="linkbtn" data-rimuovi="${i}" style="font-weight:400;margin-left:6px">togli</button></legend>
+      <div class="row2"><div>${campo(`p${i}.nome`, "Nome", "text", p.nome)}</div><div>${campo(`p${i}.cognome`, "Cognome", "text", p.cognome)}</div></div>
+      ${campo(`p${i}.nascita`, "Data di nascita", "date", p.nascita)}
+      <div id="u10-${i}">${badgeU10(i)}</div>
+    </fieldset>`;
+  });
+  const n = b.partecipanti.length;
+  html += `<div class="actions" style="margin-top:0"><button class="btn ghost small" id="aggiungi" ${n >= Dominio.CAPIENZA ? "disabled" : ""}>+ Aggiungi Partecipante</button>
+    <span class="note" style="align-self:center">${n} Partecipant${n === 1 ? "e" : "i"} · ${n > liberi ? `<strong style="color:var(--err)">più dei posti liberi (${liberi})</strong>` : `restano ${liberi - n} posti dopo questa Prenotazione`}</span></div>`;
+  if (erroriDi("partecipanti").length || erroriDi("posti").length) {
+    html += [...erroriDi("partecipanti"), ...erroriDi("posti")].map((e) => `<div class="field-err">${esc(e.testo)}</div>`).join("");
+  }
+  const errInf = erroriDi("informativa");
+  html += `<label class="check" style="margin-top:14px"><input type="checkbox" id="informativa" ${b.informativa ? "checked" : ""}> <span>Ho letto l'informativa sul trattamento dei dati personali, miei e degli altri Partecipanti. <span class="note">(testo provvisorio: lo fornirà il Gestore)</span></span></label>
+    ${errInf.map((e) => `<div class="field-err">${esc(e.testo)}</div>`).join("")}
+    <p class="note">Il pagamento si fa al maneggio, alla fine della Passeggiata.</p>
+    <div class="actions"><button class="btn" id="invia">Conferma la Prenotazione</button></div>`;
+  return html;
+}
+
+function badgeU10(i) {
+  const p = ui.bozza.partecipanti[i];
+  if (!p || !p.nascita || !Dominio.sottoI10(p.nascita, ui.pid)) return "";
+  const anni = Dominio.eta(p.nascita, Dominio.leggiId(ui.pid).data);
+  return `<div class="alert info" style="margin:6px 0 0;padding:6px 10px;font-size:13px"><span class="tag u10">sotto i 10 anni</span> Il giorno della Passeggiata avrà ${anni} anni. Può partecipare: l'Istruttore decide l'accompagnatore il giorno stesso.</div>`;
+}
+
+function collegaModulo() {
+  $("indietro").onclick = () => { ui.schermata = "calendario"; render(); };
+  document.querySelectorAll("input[data-campo]").forEach((inp) => {
+    inp.addEventListener("input", () => {
+      const c = inp.dataset.campo;
+      if (c === "telefono" || c === "email") ui.bozza[c] = inp.value;
+      else { const [pi, k] = c.split("."); ui.bozza.partecipanti[Number(pi.slice(1))][k] = inp.value; }
+      if (c.endsWith(".nascita")) { const i = Number(c.split(".")[0].slice(1)); $(`u10-${i}`).innerHTML = badgeU10(i); }
+    });
+  });
+  $("informativa").onchange = (e) => { ui.bozza.informativa = e.target.checked; };
+  $("aggiungi").onclick = () => { ui.bozza.partecipanti.push({ nome: "", cognome: "", nascita: "" }); render(); };
+  document.querySelectorAll("[data-rimuovi]").forEach((b) => b.addEventListener("click", () => { ui.bozza.partecipanti.splice(Number(b.dataset.rimuovi), 1); render(); }));
+  $("invia").onclick = inviaPrenotazione;
+}
+
+function inviaPrenotazione() {
+  const r = Dominio.prenota(stato, ui.pid, ui.bozza);
+  if (!r.esito.ok) {
+    ui.errori = r.esito.errori;
+    ultimoCambio = `Prenotazione rifiutata (${r.esito.errori.length} problemi). Nessun posto occupato, nessuna email.`;
+    evidenzia = new Set();
+    render();
+    $("screen").scrollIntoView({ block: "start" });
+    return;
+  }
+  const esito = applica(r, `Prenotazione confermata per ${r.esito.prenotazione.partecipanti.length} Partecipanti. Email di conferma inviata.`);
+  ui.ultima = esito.prenotazione; ui.errori = []; ui.schermata = "conferma";
+  render();
+}
+
+function elencoPartecipanti(p) {
+  return `<ul style="margin:4px 0;padding-left:18px">${p.partecipanti.map((x, i) => `<li>${esc(x.nome)} ${esc(x.cognome)} · ${fmtNascita(x.nascita)}${i === 0 ? " <span class=\"note\">(Ospite)</span>" : ""}${Dominio.sottoI10(x.nascita, p.passeggiata) ? ` <span class="tag u10">sotto i 10 anni</span>` : ""}</li>`).join("")}</ul>`;
+}
+
+function schermataConferma() {
+  const p = stato.prenotazioni.find((x) => x.id === ui.ultima.id);
+  return `<div class="alert ok"><strong>Prenotazione confermata.</strong> Ti abbiamo inviato la conferma a ${esc(p.ospite.email)}.</div>
+    <dl class="kv"><dt>Passeggiata</dt><dd>${esc(Dominio.descrivi(p.passeggiata))}</dd>
+    <dt>Partecipanti</dt><dd>${p.partecipanti.length}${elencoPartecipanti(p)}</dd>
+    <dt>Contatti</dt><dd>${esc(p.ospite.telefono)} · ${esc(p.ospite.email)}</dd></dl>
+    <p style="margin-bottom:4px"><strong>Il tuo link personale</strong></p>
+    <p class="note" style="margin-top:0">Conservalo: serve per vedere la Prenotazione e per la Disdetta. Non serve un account.</p>
+    <code class="link">https://maneggio.example/prenotazione/${esc(p.link)}</code>
+    <div class="actions"><button class="btn ghost" onclick="apriLink('${p.link}')">Apri il link personale</button>
+    <button class="btn ghost" onclick="tornaCalendario()">Torna al calendario</button></div>`;
+}
+
+function apriLink(link) { ui.link = link; ui.avviso = null; ui.schermata = "link"; render(); }
+function tornaCalendario() { ui.schermata = "calendario"; ui.avviso = null; render(); }
+
+function schermataLink() {
+  const p = stato.prenotazioni.find((x) => x.link === ui.link);
+  if (!p) return `<div class="alert err">Link personale non valido: nessuna Prenotazione trovata.</div><button class="btn ghost" onclick="tornaCalendario()">Torna al calendario</button>`;
+  const etichetta = { confermata: "Confermata", disdetta: "Disdetta", annullata: "Annullata dal Gestore" }[p.stato];
+  const iniziata = new Date(stato.ora) >= Dominio.leggiId(p.passeggiata).inizio;
+  const puoDisdire = p.stato === "confermata" && !iniziata;
+  return `<h2>La tua Prenotazione</h2>
+    ${ui.avviso ? `<div class="alert ${ui.avviso.tipo}">${esc(ui.avviso.testo)}</div>` : ""}
+    <dl class="kv"><dt>Stato</dt><dd><strong>${etichetta}</strong></dd>
+    <dt>Passeggiata</dt><dd>${esc(Dominio.descrivi(p.passeggiata))}</dd>
+    <dt>Partecipanti</dt><dd>${elencoPartecipanti(p)}</dd></dl>
+    ${p.stato === "confermata" && iniziata ? `<div class="alert info">La Passeggiata è già iniziata: la Disdetta non è più possibile.</div>` : ""}
+    <div class="actions">
+      <button class="btn danger" onclick="faiDisdetta()">Disdici tutta la Prenotazione</button>
+      <button class="btn ghost" onclick="tornaCalendario()">Torna al calendario</button>
+    </div>
+    <p class="note">${puoDisdire ? "La Disdetta libera subito tutti i posti. Per ora non si può togliere un solo Partecipante (PASS-S2.5)." : "Il pulsante resta cliccabile apposta: prova a vedere cosa risponde la piattaforma."}</p>`;
+}
+
+function faiDisdetta() {
+  const r = Dominio.disdici(stato, ui.link);
+  if (r.esito.ok) applica(r, r.esito.testo);
+  else { ultimoCambio = `Disdetta rifiutata: ${r.esito.testo}`; evidenzia = new Set(); }
+  ui.avviso = { tipo: r.esito.ok ? "ok" : "err", testo: r.esito.testo };
+  render();
+}
+
+/* ---------- Pannello di stato ---------- */
+function renderStato() {
+  $("lastchange").innerHTML = `<div class="lastchange"><strong>Ultimo cambiamento:</strong> ${esc(ultimoCambio)}</div>`;
+  const pids = [...new Set([...stato.prenotazioni.map((p) => p.passeggiata), ...stato.annullate])].sort();
+  $("st-pass").innerHTML = `<table><tr><th>Passeggiata</th><th>Stato</th><th>Posti liberi</th></tr>${pids.map((id) => {
+    const { data, turno } = Dominio.leggiId(id);
+    return `<tr><td>${esc(fmtBreve.format(data))} ${turno.etichetta.split("–")[0]}</td><td>${Dominio.statoPasseggiata(stato, id)}</td><td>${Dominio.postiLiberi(stato, id)} / ${Dominio.CAPIENZA}</td></tr>`;
+  }).join("")}</table>`;
+  $("st-pren").innerHTML = `<table><tr><th>#</th><th>Passeggiata</th><th>Ospite</th><th>Part.</th><th>Stato</th></tr>${stato.prenotazioni.map((p) => {
+    const { data, turno } = Dominio.leggiId(p.passeggiata);
+    return `<tr class="${evidenzia.has(p.id) ? "changed" : ""}"><td>${p.id}</td><td>${esc(fmtBreve.format(data))} ${turno.etichetta.split("–")[0]}</td><td>${esc(p.ospite.email)}</td><td>${p.partecipanti.length}</td><td>${p.stato}</td></tr>`;
+  }).join("")}</table>`;
+  $("st-msg").innerHTML = stato.messaggi.length
+    ? `<table><tr><th>A</th><th>Oggetto</th></tr>${stato.messaggi.map((m) => `<tr><td>${esc(m.a)}</td><td>${esc(m.oggetto)}</td></tr>`).join("")}</table>`
+    : `<p class="note">Nessuna email inviata.</p>`;
+}
+
+/* ---------- Azioni libere ---------- */
+function pidAperta() { return ui.schermata === "modulo" ? ui.pid : ui.schermata === "link" ? stato.prenotazioni.find((p) => p.link === ui.link)?.passeggiata : null; }
+
+const azioniLibere = [
+  ["Ricomincia da capo", () => reset()],
+  ["Un altro Ospite prenota 2 posti sulla Passeggiata aperta", () => {
+    const pid = pidAperta();
+    if (!pid) return avvisa("Apri prima una Passeggiata (modulo di Prenotazione o link personale).");
+    const r = Dominio.prenota(stato, pid, { telefono: "333 0000000", email: "altro.ospite@example.com", informativa: true, partecipanti: [{ nome: "Altro", cognome: "Ospite", nascita: "1980-01-01" }, { nome: "Amico", cognome: "Ospite", nascita: "1982-01-01" }] });
+    if (r.esito.ok) applica(r, "Un altro Ospite ha prenotato 2 posti sulla stessa Passeggiata.");
+    else avvisa(`L'altro Ospite non è riuscito a prenotare: ${r.esito.errori.map((e) => e.testo).join(" ")}`);
+    render();
+  }],
+  ["Il Gestore annulla la Passeggiata aperta", () => {
+    const pid = pidAperta();
+    if (!pid) return avvisa("Apri prima una Passeggiata (modulo di Prenotazione o link personale).");
+    const r = Dominio.annulla(stato, pid);
+    if (r.esito.ok) applica(r, r.esito.testo); else avvisa(r.esito.testo);
+    render();
+  }],
+  ["Orologio: domenica 3 gennaio, 9:20", () => { stato = { ...stato, ora: new Date(2027, 0, 3, 9, 20).toISOString() }; ultimoCambio = "Orologio spostato a domenica 3 gennaio 2027, 9:20."; render(); }],
+  ["Orologio: sabato 9 gennaio, 9:10", () => { stato = { ...stato, ora: new Date(2027, 0, 9, 9, 10).toISOString() }; ultimoCambio = "Orologio spostato a sabato 9 gennaio 2027, 9:10."; render(); }],
+  ["Orologio: lunedì 21 dicembre, 10:00", () => { stato = { ...stato, ora: new Date(2026, 11, 21, 10, 0).toISOString() }; ultimoCambio = "Orologio riportato a lunedì 21 dicembre 2026, 10:00."; render(); }],
+  ["Apri un link personale inventato", () => apriLink("link-inventato-123")],
+];
+
+function avvisa(testo) { ultimoCambio = testo; evidenzia = new Set(); render(); }
+function reset() { stato = statoIniziale(); Object.assign(ui, { schermata: "calendario", pid: null, bozza: null, errori: [], ultima: null, link: null, avviso: null }); ultimoCambio = "Ripartito dallo stato iniziale."; evidenzia = new Set(); render(); }
+
+/* ---------- Percorsi guidati ---------- */
+function compila(dati) { ui.bozza = structuredClone(dati); ui.errori = []; render(); }
+const laura = { telefono: "333 1234567", email: "laura.bianchi@example.com", informativa: true, partecipanti: [
+  { nome: "Laura", cognome: "Bianchi", nascita: "1985-03-12" },
+  { nome: "Marco", cognome: "Bianchi", nascita: "1983-07-04" },
+  { nome: "Sofia", cognome: "Bianchi", nascita: "2017-05-22" } ] };
+
+const percorsi = [
+  { titolo: "Percorso felice", descr: "Laura prenota per sé, Marco e Sofia (8 anni) sabato 9 gennaio alle 9:00, che ha 5 posti liberi. Guarda: Sofia è segnata come sotto i 10 anni, ma la Prenotazione passa. Alla conferma i posti scendono a 2 e parte un'email.",
+    passi: [
+      ["Apri sabato 9 gennaio, 9:00", () => apriModulo("2027-01-09|09")],
+      ["Compila i dati di Laura, Marco e Sofia", () => compila(laura)],
+      ["Conferma la Prenotazione", () => inviaPrenotazione()],
+      ["Torna al calendario e guarda i posti liberi", () => tornaCalendario()],
+    ] },
+  { titolo: "Posti insufficienti", descr: "Sabato 16 gennaio alle 9:00 restano 2 posti. Un Ospite prova a prenotare per 4: la Prenotazione è rifiutata per intero, nessun posto viene occupato (esempio D2).",
+    passi: [
+      ["Apri sabato 16 gennaio, 9:00", () => apriModulo("2027-01-16|09")],
+      ["Compila 4 Partecipanti", () => compila({ ...laura, partecipanti: [...laura.partecipanti, { nome: "Giorgio", cognome: "Bianchi", nascita: "1950-10-10" }] })],
+      ["Conferma la Prenotazione", () => inviaPrenotazione()],
+    ] },
+  { titolo: "Errori nei dati", descr: "Manca l'email, un cognome è vuoto, una data di nascita è nel futuro e l'informativa non è accettata. Guarda come vengono mostrati gli errori, in alto e vicino a ogni campo.",
+    passi: [
+      ["Apri domenica 10 gennaio, 9:00", () => apriModulo("2027-01-10|09")],
+      ["Compila con errori", () => compila({ telefono: "333 1234567", email: "", informativa: false, partecipanti: [
+        { nome: "Laura", cognome: "Bianchi", nascita: "1985-03-12" }, { nome: "Marco", cognome: "", nascita: "2030-01-01" } ] })],
+      ["Conferma la Prenotazione", () => inviaPrenotazione()],
+    ] },
+  { titolo: "Annullata mentre compili", descr: "L'Ospite sta compilando domenica 10 gennaio alle 11:00 quando il Gestore annulla la Passeggiata. All'invio la Prenotazione è rifiutata; Paolo Verdi, che aveva già prenotato, riceve l'avviso.",
+    passi: [
+      ["Apri domenica 10 gennaio, 11:00", () => apriModulo("2027-01-10|11")],
+      ["Compila i dati di Laura, Marco e Sofia", () => compila(laura)],
+      ["Nel frattempo il Gestore annulla la Passeggiata", () => { const r = Dominio.annulla(stato, "2027-01-10|11"); applica(r, r.esito.testo); render(); }],
+      ["Conferma la Prenotazione", () => inviaPrenotazione()],
+      ["Torna al calendario", () => tornaCalendario()],
+    ] },
+  { titolo: "Disdetta dal link personale", descr: "Laura prenota, apre il link personale e fa la Disdetta: i 3 posti tornano liberi. Riprovando, la piattaforma risponde che è già disdetta (esempi F1, F2).",
+    passi: [
+      ["Apri sabato 9 gennaio, 9:00", () => apriModulo("2027-01-09|09")],
+      ["Compila i dati di Laura, Marco e Sofia", () => compila(laura)],
+      ["Conferma la Prenotazione", () => inviaPrenotazione()],
+      ["Apri il link personale", () => apriLink(ui.ultima.link)],
+      ["Disdici tutta la Prenotazione", () => faiDisdetta()],
+      ["Prova a disdire di nuovo", () => faiDisdetta()],
+    ] },
+  { titolo: "Già iniziata", descr: "È domenica 3 gennaio alle 9:20: la Passeggiata delle 9:00 risulta già iniziata e non è prenotabile, quella delle 11:00 sì (esempi B2, B3). Il calendario parte da oggi.",
+    passi: [
+      ["Sposta l'orologio a domenica 3 gennaio, 9:20", () => { stato = { ...stato, ora: new Date(2027, 0, 3, 9, 20).toISOString() }; ultimoCambio = "Orologio spostato a domenica 3 gennaio 2027, 9:20."; tornaCalendario(); }],
+      ["Apri domenica 3 gennaio, 11:00", () => apriModulo("2027-01-03|11")],
+    ] },
+];
+
+let percorsoAttivo = 0, passoAttivo = 0;
+function renderPercorsi() {
+  $("tabs").innerHTML = percorsi.map((p, i) => `<button class="${i === percorsoAttivo ? "on" : ""}" data-tab="${i}">${esc(p.titolo)}</button>`).join("");
+  document.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { percorsoAttivo = Number(b.dataset.tab); passoAttivo = 0; reset(); renderPercorsi(); });
+  const p = percorsi[percorsoAttivo];
+  $("scenario").innerHTML = `<p style="margin:0">${esc(p.descr)}</p><div class="steps">${p.passi.map(([t], i) =>
+    `<button class="btn ${i === passoAttivo ? "" : "ghost"} small ${i < passoAttivo ? "done" : ""}" data-passo="${i}" ${i === passoAttivo ? "" : "disabled"}>${i + 1}. ${esc(t)}${i < passoAttivo ? " ✓" : ""}</button>`).join("")}
+    ${passoAttivo >= p.passi.length ? `<p class="note">Percorso completato. <button class="linkbtn" id="rifai">Rifallo da capo</button></p>` : ""}</div>`;
+  document.querySelectorAll("[data-passo]").forEach((b) => b.onclick = () => { p.passi[Number(b.dataset.passo)][1](); passoAttivo++; renderPercorsi(); });
+  const rifai = $("rifai"); if (rifai) rifai.onclick = () => { passoAttivo = 0; reset(); renderPercorsi(); };
+}
+
+$("freeplay").innerHTML = azioniLibere.map(([t], i) => `<button class="btn ghost small" data-libera="${i}">${esc(t)}</button>`).join("");
+document.querySelectorAll("[data-libera]").forEach((b) => b.onclick = () => azioniLibere[Number(b.dataset.libera)][1]());
+
+render();
+renderPercorsi();
+</script>
+</body>
+</html>
