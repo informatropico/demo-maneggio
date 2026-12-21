@@ -4,6 +4,7 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 from maneggio.infrastructure.config import get_settings
+from maneggio.infrastructure.db import models  # noqa: F401  (registra le tabelle nel metadata)
 from maneggio.infrastructure.db.engine import Base
 
 config = context.config

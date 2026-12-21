@@ -7,6 +7,8 @@ from sqlalchemy.pool import StaticPool
 
 from maneggio.api.dependencies import get_engine
 from maneggio.api.main import create_app
+from maneggio.infrastructure.db import models  # noqa: F401  (registra le tabelle)
+from maneggio.infrastructure.db.engine import Base
 
 
 @pytest.fixture
@@ -16,6 +18,7 @@ def engine() -> Iterator[Engine]:
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    Base.metadata.create_all(test_engine)
     yield test_engine
     test_engine.dispose()
 
